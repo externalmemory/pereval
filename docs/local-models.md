@@ -475,6 +475,8 @@ That linear fit is itself the finding. A turn served from a prefix cache would p
 
 The agent loop confirms it at scale. One eight-instance quantile run moved **61,878,964 input tokens against 498,005 output**, a ratio of 124 to 1, and its worst sample moved 45,562,632 input tokens by itself across 338 model calls. Total prefill is quadratic in turn count, so the cost of a long agent loop here is set by how many calls it makes rather than by how deep it goes. This is the one place where this stack is clearly worse than `mlx_lm.server`, which did cache prefixes and reported the hit rate per turn.
 
+**This section did not reproduce on the next model served by the same stack.** Zaya1.5-8B re-served an 88,122-token prompt in 1.1 seconds, which is a full cache hit, and its growth steps cost a near-constant 21 to 25 seconds while total context rose from 98k to 117k. The measurements here stand as taken, and the conflict is recorded under [This Model Does Get a Prefix Cache](#this-model-does-get-a-prefix-cache) rather than resolved, because resolving it means re-measuring Flint. One specific caution if that is ever done: the `4,073 tok/s` fit above is a whole-prompt rate, and a whole-prompt rate is inflated by the quadratic cost of fresh prefill, so it is not by itself proof that nothing was cached.
+
 ### Overflow Truncated Silently Until the Policy Changed
 
 The dangerous finding, and it is a validity problem rather than a performance one. A 280,836-token conversation, past the configured window, originally returned **HTTP 200 after 258 seconds with `prompt_tokens` of 130,499**. It did not error. It discarded roughly half the conversation and answered on the remainder, which is llama.cpp context shift: keep the head, drop half the rest. Four successive turns of a growing conversation all came back pinned near 130,470, so it re-truncated every time.
@@ -485,6 +487,8 @@ Setting the Context Overflow Policy to **Stop at Limit** on the machine fixes it
 
 - It is **not a request field**. Sending `context_overflow_policy` and `contextOverflowPolicy` in the body changes nothing; the server ignores unknown fields silently and returns 200. The control, with both fields stripped, behaves identically to the request carrying them.
 - Because it is machine-side, **it does not appear in the eval log**, so a run's validity depends on unrecorded machine state. Every run here therefore fires one over-window request immediately before the sweep and records the response beside it, so the log carries its own proof that the policy was active.
+
+**That convention became load-bearing on 2026-12-11**, when the control was found reading `Truncate Middle` while the server rejected every over-window request. The displayed value cannot be trusted either, so the recorded probe is now the only evidence of which behaviour was in force. See [The Overflow Control Disagreed With the Overflow Behaviour](#the-overflow-control-disagreed-with-the-overflow-behaviour).
 
 ### The Backend Is Not Deterministic at Temperature Zero
 
@@ -566,6 +570,111 @@ What makes the three-of-five convention coherent is that child seeds are prefix-
 
 **The quantile count is the one that cost a run here.** Every prior quantile log is `n=1` with sample id `quantile-0`, so the comparison set is one dataset per seed. Passing `-T n_instances=8` instead produces `quantile-0` through `quantile-7`, of which exactly one is inside that set. The eight-instance run on this page is the result, and it is why the row had to be re-measured three times at one instance.
 
+## A Second Model on LM Studio, and Two Stack Findings That Did Not Replicate
+
+Everything in the LM Studio section above was measured on Flint. Zyphra's Zaya1.5-8B-Diffusion was loaded on the same machine and the same server on 2026-12-11, and two of the stack findings recorded above do not reproduce on it. That is the reason this section exists: the earlier measurements stand as taken, and the discrepancies are recorded rather than resolved, because resolving them means re-measuring Flint.
+
+| | |
+| --- | --- |
+| Machine | the same Mac Mini, 48 GB unified memory |
+| Server | LM Studio on the same host and port as before, so `MACMINI_BASE_URL` needed no change |
+| Model | `Zyphra/ZAYA1.5-8B-Diffusion-GGUF`, `Q4_K_M`, Apache 2.0, GGUF arch tag `zaya1` |
+| Shape | 8.8B total and 1.3B active per token, 40 layers, 16 experts per layer at top-1 routing, plus 0.67B of diffusion draft heads for a 9.5B checkpoint |
+| Attention | compressed convolutional attention, 2 KV heads at head dimension 128, no sliding-window layers stated |
+| Context | declares 131,072, and **loaded at 8,192 until the load said otherwise** |
+| Inspect model string | `openai-api/macmini/zaya1.5-8b-diffusion` |
+
+Shape figures come from the model card rather than from the served file. The KV figure below is the one number on that card that can be checked against itself, and it is consistent: 40 layers times 2 KV heads times 128 head dimension times 2 for K and V times 2 bytes is exactly 40,960 bytes per token.
+
+### The Diffusion Decoding Does Not Run Here
+
+The feature in the model's name is the one thing about it that is inert on this machine. Zyphra's GGUF card states that these files run in autoregressive mode and that diffusion multi-token decoding is not yet supported in their llama.cpp; the self-speculative scheme, which verifies 7 drafted tokens and drafts the next 7 per forward pass for a claimed speedup of up to 2.1x, needs the vLLM `zaya` images.
+
+Decode measured 94 to 99 tok/s across three probes, which is plain autoregressive decoding and is fast for the file size because only 1.3B of 8.8B parameters are active per token, not because anything is being drafted. Any throughput comparison with the rows above should be read as a 1.3B-active model against Flint's 2.5B-active and gemma's 4B-active, with the model's name set aside.
+
+### The 8,192 Default Is Not a Flint Quirk
+
+`loaded_context_length` read **8,192** against a `max_context_length` of 131,072 on first load, which is the second independent confirmation of the trap recorded for Flint. LM Studio's native `GET /api/v0/models` reports both fields and is the cheapest way to catch it, since the OpenAI-compatible `/v1/models` reports neither.
+
+At 8,192 this model cannot run the suite, and not by a small margin. Archived local completions reach 46k to 231k tokens of context across 23 to 338 model calls, while this model spent 695 reasoning tokens deciding how many files were in a three-line directory listing. The sharpest demonstration is a single request at `max_tokens 16384` against the 8,192 window: it returned 8,157 completion tokens, **all** of them reasoning, zero visible content, `finish_reason` of `length`, in 87 seconds. A context cap turns an ordinary turn into a turn that produces nothing, and a run of those is indistinguishable from the stall the detector in `pereval/_stall.py` was built to catch.
+
+Memory is not what sets the window here, and it is not close. KV is 40 KiB per token, so the full 131,072 costs 5.0 GiB against 5.6 GiB of `Q4_K_M` weights and 0.4 MiB of convolution state, about **10.6 GiB** against the 40,960 MB `iogpu.wired_limit_mb`. This is the first local candidate whose entire declared window costs under a quarter of the budget, so the window was loaded at 131,072 and no smaller figure was considered. The card's own llama.cpp suggestion of `-c 32768` is for general use and is too small for this suite.
+
+### The Overflow Control Disagreed With the Overflow Behaviour
+
+The machine's Context Overflow Policy read **Truncate Middle** throughout, and the server rejected every over-window request anyway:
+
+| Prompt tokens | Against `n_ctx` 131,072 | Result |
+| --- | --- | --- |
+| 117,602 | 0.90x | 200, served intact |
+| 128,488 | 0.98x | 200, served intact |
+| 131,457 | 1.003x | 400 `exceed_context_size_error` |
+| 152,242 | 1.16x | 400 |
+| 159,168 | 1.21x | 400 |
+| 167,093 | 1.27x | 400 |
+
+385 tokens past the window is enough to draw a hard error, so there is no soft band in which history is quietly dropped, and `prompt_tokens` on the two passing calls came back matching exactly what was sent. This is the safe behaviour that [Overflow Truncated Silently Until the Policy Changed](#overflow-truncated-silently-until-the-policy-changed) had to be configured for on 2026-11-18, arriving with the control set to the dangerous value.
+
+Why the two disagree is unknown. The candidates are that the control governs the LM Studio chat UI rather than the server path, that it is a per-model load setting whose displayed value reset on the new load while the effective value persisted, or that an update changed the API path to reject unconditionally. Distinguishing them would mean reading LM Studio's version history and changes nothing operationally, so it was not pursued. **The control was left alone**, because the risk is asymmetric: if rejection is already in force the change is a no-op, and if it is not, the change would move the machine from the safe behaviour to the dangerous one on the authority of a label just shown to be unreliable.
+
+The practical consequence is that the convention of firing one over-window request immediately before each sweep and recording the response in the transcript is now load-bearing rather than belt-and-braces. The label cannot be trusted and the policy still does not appear in an eval log.
+
+### This Model Does Get a Prefix Cache
+
+[There Is No Prefix Cache, and Every Turn Pays for the Whole Conversation](#there-is-no-prefix-cache-and-every-turn-pays-for-the-whole-conversation) does not reproduce here. Six calls, in the order sent:
+
+| Call | Prompt tokens | Secs |
+| --- | --- | --- |
+| A, fresh | 88,122 | 91.0 |
+| A, immediate repeat | 88,122 | **1.1** |
+| A, repeated again | 88,122 | **0.7** |
+| A plus 9,787 | 97,909 | 21.0 |
+| plus 9,776 | 107,685 | 22.9 |
+| plus 9,767 | 117,452 | 25.0 |
+
+An 88,122-token prompt re-served in 1.1 seconds has nothing left to prefill. The three growth steps then cost a near-constant 21 to 25 seconds while total context rises from 98k to 117k, so a turn's cost tracks its own increment and not the whole conversation. Total prefill over an agent loop is therefore linear in call count on this model, where the Flint measurement made it quadratic.
+
+**The cache holds one sequence, and the eviction is what proves the mechanism.** An earlier five-call sequence reads as a contradiction until the order is taken into account:
+
+| Call | Prompt tokens | Secs | Slot held, going in |
+| --- | --- | --- | --- |
+| A, fresh | 107,668 | 130.8 | nothing |
+| B, A plus 14,669 | 122,337 | 37.1 | **A** |
+| C, a different prefix | 107,672 | 131.5 | B |
+| A again | 107,668 | 131.1 | C |
+| B again | 122,337 | 37.1 | **A** |
+
+Every fast call is one whose prefix the immediately preceding call had computed, and every slow call had the slot overwritten in between. The slow repeat of A is not counter-evidence to the cache, it is C evicting it. Confidence high that a prefix cache exists and that it evicts, moderate that it holds exactly one sequence, since only single-slot behaviour was probed.
+
+**Dividing total prompt tokens by elapsed time is not a prefill rate, and reading it as one is how this was nearly missed.** Fresh prefill is quadratic in its own length, because the new tokens attend to everything ahead of them. Fresh prompts of 88,122, 107,668 and 117,602 tokens took 91.0, 130.8 and 155.3 seconds, time ratios of 1.44 and 1.70 against length-squared ratios of 1.50 and 1.79. The apparent split between a slow regime near 820 tok/s and a fast one near 3,300 tok/s was an artifact of that metric, not two code paths. Note that the same artifact would inflate the `t = 4.3s + prompt / 4,073 tok/s` fit recorded for Flint, which is one of the things a re-measurement would have to separate.
+
+**Measured incrementally, prefill stops being the bottleneck.** About 2.1ms per new token at 100k of context means a turn adding 2,000 tokens prefills in four or five seconds, against 7 to 85 seconds of decode at 94 to 99 tok/s for a model that emits between 695 and 8,157 reasoning tokens per turn. The constraint on this row is the model's own verbosity, not the serving stack.
+
+### Concurrency Now Costs Rather Than Saves
+
+A single-slot cache is coherent only while one conversation is in flight. Inspect runs samples as concurrent asyncio tasks even at `--max-connections 1`, which limits requests in flight and not samples in flight, so three instances would interleave their requests and evict each other on every turn, putting every call back on the fresh path. At 100k of context that is 131 seconds a turn against 21.
+
+**`--max-samples 1` is therefore added to the protocol for this stack.** It is the one flag this finding changes, it argues for keeping `--max-connections 1` rather than raising it, and it cuts against the instinct to use an idle machine by adding parallelism. Moderate confidence: it follows directly from the eviction measurements above but has not been measured end to end against a three-instance run.
+
+### What Works, And What Is Still Unmeasured
+
+Verified end to end before any task was started, all on the 131,072 load:
+
+| Check | Result |
+| --- | --- |
+| Chat completion | works, visible text in `content`, thinking in `reasoning_content` |
+| Native tool calling | works, `finish_reason` of `tool_calls`, arguments well formed |
+| Tool result round trip | works, continued correctly from a `role: tool` message |
+| `submit` | works, chose `submit` over the other tool unprompted |
+| `pereval/tasks/smoke.py` | `exact` 1.000 |
+| Two-call `basic_agent` task with one tool | `includes` 1.000, 2 model calls, 6 seconds |
+
+One of those deserves its own line, because the model card makes it a correctness requirement rather than an optimization. The card states that each assistant message's `reasoning_content` must be sent back unchanged in multi-turn tool use and that dropping it changes the conversation. Inspect does resend it: `default_reasoning_handler` in `_openai.py` returns the field in `extra_body` when the content's `internal` marker names it, and the second call's `call.request` in the eval log carries `assistant: ['content', 'reasoning_content', 'tool_calls']`. So the harness satisfies the requirement without a patch, which is worth knowing because the openrouter provider carries a separate replay path for the same problem.
+
+Nothing about capability has been measured. The card names long-context reasoning as the model's weakest axis for its size, at 57.7% on AA-LCR against 60.5% and 64.0% for two smaller models, and this suite is long-context agentic reasoning, so a poor row is the expectation rather than a surprise.
+
+**Sampling departs from every other row on this page, deliberately.** Zyphra specifies temperature 0.6 and top-p 0.95 and ran its own evals with thinking forced on. The local rows above used greedy decoding, which [Remaining Levers](#remaining-levers) already records as having been set wrong by default and as the cause of a migration repetition loop. The card's values are used here, so this row is not decoder-comparable with the four above it in either direction. Thinking is left on, which on llama.cpp is the default and unavoidable per request short of `enable_thinking: false` or a server-wide `--reasoning off`.
+
 ## Remaining Levers
 
 The gap is no longer context, and the fix was never a better model. One server flag moved the measured ceiling from 89,601 tokens to past 298,658, which settles six of the eight tasks outright, so for those the levers that remain are all about the scores. CCAR, migration and CECL are not settled. CCAR and migration reached 216,198 and 231,531 tokens, 72% and 78% of a ceiling that is itself optimistic, and migration crashed the server at that figure and again at 199,374. CECL is the worst of the three and the best measured: eight of its samples have crashed the server between 147,973 and 212,734 tokens, and the two draws that completed the column did so by taking 5 and 11 model calls rather than by surviving a long path ([detail](#the-cecl-column-cost-sixty-nine-hours-of-crashes-and-then-twenty-five-minutes)).
@@ -589,8 +698,11 @@ Tested so far, all 4-bit on the same 48 GB machine, the first four under `mlx_lm
 | Gemma 4 26B A4B QAT | 89,601 to 99,601 | 15.6 GB | 74 tok/s | 2,100 tok/s | all eight tasks |
 | NVIDIA Nemotron 3.5 Lightning 30B A3B | 136,305 reached, not probed | 17.8 GB | not measured | not measured | all eight tasks |
 | Flint 39.8B A2.5B, GGUF | 260,722 served, no failure | about 24 GB | 71 tok/s | 1,491 tok/s | all eight columns, on convention |
+| Zaya1.5-8B-Diffusion, GGUF | 128,488 served, 131,457 refused | 5.6 GB | 94 to 99 tok/s | see note | in progress |
 
 The Flint row's ceiling is not comparable to the four above it. Those are `--prefill-step-size 2048` figures on `mlx_lm.server`, where the setting was the binding constraint; Flint is served by llama.cpp, which has no such setting, and its figure is the largest prompt a growing conversation served without failing. Its decode and prefill numbers are single probes at short context, and its apparent prefill rate rises to 3,819 tok/s at 260k for the reason given under [The Ceiling Is the Configured Window, Not the Memory](#the-ceiling-is-the-configured-window-not-the-memory).
+
+The Zaya row's ceiling cells are not comparable with any row above it either, and its prefill cell is deliberately empty. Its two figures are the largest prompt served and the smallest refused, 2,969 tokens apart, which brackets the configured window rather than probing a failure point: nothing died, because 131,072 costs 10.6 GB of the 48 and the server rejects anything past it. No single prefill number is honest for it, because fresh prefill is quadratic in length and an extending prompt is served from a prefix cache, so the two differ by more than a factor of six on the same machine. The figures are under [This Model Does Get a Prefix Cache](#this-model-does-get-a-prefix-cache). Its decode rate is also the only one on this table that is not what the model's name implies, for the reason under [The Diffusion Decoding Does Not Run Here](#the-diffusion-decoding-does-not-run-here).
 
 The Nemotron row is the one entry whose serving numbers are missing, and they are missing for a reason worth recording: its weights were reclaimed before anyone thought to probe it, so filling those three cells now means re-downloading 17.8 GB and restarting the server on a machine that is running another row. The ceiling figure given is not a probe but the largest context the agent loop actually reached, on migration instance 0, which is a floor on the ceiling rather than a measurement of it. The screening question those columns exist to answer was in any case answered by the row itself: the model completed all eight columns without hitting a context wall.
 
@@ -602,4 +714,4 @@ Still queued:
 
 The thing to watch is interval coverage rather than the point estimates, because that is the component that has failed on all three models measured across the full suite and it is the component a model risk function will not waive. Flint is not yet one of those three, and the two columns it has under-cover as well: its three quantile draws cover 0.380, 0.540 and 0.730 where the reference estimator on that task reaches 0.840, and its CECL cell is set by the one instance of three whose coverage falls to 0.691 against 0.950 on the benign pool.
 
-The protocol for each: `--prefill-step-size 256 --prompt-cache-size 1` on the server, a real completion as the health check rather than `/v1/models`, and on the Inspect side `-T n_instances=3 -T seed=1 --max-tokens 16384 --max-connections 1 --token-limit 2500000 --time-limit 86400`, eight instances for CCAR, three single-instance runs at seeds 1, 2 and 3 for quantile, and a transcript saved to `runs/` per sample. Sampling goes in a `--generate-config` file, because Inspect's OpenAI provider forwards `temperature` and `top_p` but silently drops `top_k`, which has to ride in `extra_body` instead. Measure the ceiling first and report it alongside the cells, because a ceiling reached mid-suite costs a human restart and a ceiling measured first costs 15 minutes. Watch progress on `~/.local/share/inspect_ai/traces/trace-<pid>.log` rather than on the `.eval` file, for the reason given under [A Working Run and a Dead One Look Identical](#a-working-run-and-a-dead-one-look-identical).
+The protocol for each: `--prefill-step-size 256 --prompt-cache-size 1` on the server, a real completion as the health check rather than `/v1/models`, and on the Inspect side `-T n_instances=3 -T seed=1 --max-tokens 16384 --max-connections 1 --max-samples 1 --token-limit 2500000 --time-limit 86400`, eight instances for CCAR, three single-instance runs at seeds 1, 2 and 3 for quantile, and a transcript saved to `runs/` per sample. Sampling goes in a `--generate-config` file, because Inspect's OpenAI provider forwards `temperature` and `top_p` but silently drops `top_k`, which has to ride in `extra_body` instead. Measure the ceiling first and report it alongside the cells, because a ceiling reached mid-suite costs a human restart and a ceiling measured first costs 15 minutes. Watch progress on `~/.local/share/inspect_ai/traces/trace-<pid>.log` rather than on the `.eval` file, for the reason given under [A Working Run and a Dead One Look Identical](#a-working-run-and-a-dead-one-look-identical).
