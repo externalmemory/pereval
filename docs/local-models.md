@@ -675,6 +675,36 @@ Nothing about capability has been measured. The card names long-context reasonin
 
 **Sampling departs from every other row on this page, deliberately.** Zyphra specifies temperature 0.6 and top-p 0.95 and ran its own evals with thinking forced on. The local rows above used greedy decoding, which [Remaining Levers](#remaining-levers) already records as having been set wrong by default and as the cause of a migration repetition loop. The card's values are used here, so this row is not decoder-comparable with the four above it in either direction. Thinking is left on, which on llama.cpp is the default and unavoidable per request short of `enable_thinking: false` or a server-wide `--reasoning off`.
 
+### The CECL Column Produced No Row
+
+The first column attempted, on 2026-12-11, ran 20h53m for 46,165,791 tokens and produced nothing publishable. All three samples hit the 500-message limit, none called `submit`, and none left a `predictions.csv` in the sandbox.
+
+| Instance | Model calls | Tool calls | `submit` | Peak prompt tokens | Input tokens |
+| --- | --- | --- | --- | --- | --- |
+| 0 baseline | 249 | 235 | 0 | 119,769 | 14,996,091 |
+| 1 adverse | 254 | 241 | 0 | 131,063 | 14,685,574 |
+| 2 benign | 249 | 237 | 0 | 129,286 | 14,771,477 |
+
+**The numbers the scorer emitted are the no-submission penalty and must not be read as results.** On all three samples `completion`, `point_completion`, `interval_completion`, `coverage` and `mean_width` are all exactly 0.0, `ecl_regret` equals `zero_regret` to the last digit, and `winkler_regret` equals `degenerate_regret` to the last digit. A column scored this way is measuring the absence of an answer. This is the second model to be archived without a row for that reason, after [deepseek-v4.1-flash-1017](limitations.md#a-model-that-never-submits-cannot-be-measured), and the published table stays at sixteen rows.
+
+**The failure is not the stall this suite has seen before.** Each sample made 235 to 241 tool calls across 249 to 254 model calls, so the model was acting on nearly every turn rather than looping on the continue message. The detector added in `pereval/_stall.py` correctly did not fire on any of the three, which is its first field test and a useful negative one: a 249-call sample that never submits is not the pathology that detector exists to catch.
+
+**Between a quarter and a third of every sample's tool calls died on malformed code**, 59 of 235, 86 of 241 and 64 of 237, almost all `SyntaxError`. The signature in the offending lines is specific and mechanical rather than a reasoning failure:
+
+| Offending line, verbatim | Defect |
+| --- | --- |
+| `intercept = -0.029819389600002723decision = slope * 5 + intercept` | two statements concatenated with no newline |
+| `import pandas as pd, numpy as np from sklearn.linear_model import LinearRegression` | two import statements run together on one line |
+| `import pandas as pd, df = pd.read_csv('data/history.csv'); subB = df[...]` | the same missing newline, recurring |
+| `hpi=-0.??? Wait forecast hpi at q1 is 0.0475; negative? Actually positive?` | deliberation prose emitted into the code field |
+| `avg_pd = sub.groupby('np.round(sub['unemployment'],3))['pd'].mean()` | quote nesting |
+
+Dropped newlines between statements account for most of them. **Whether that is the model or this llama.cpp build is not established here, and it cannot be settled on this machine.** The model has a working reasoning channel and used it heavily, 356,177 to 580,750 reasoning tokens per sample, and of 84 prose-bearing arguments examined on instance 1 only 5 contained text also present verbatim in that turn's reasoning, so this is not a parser splitting the two channels at the wrong point. That leaves the model generating broken code and a decoding defect in a day-old GGUF implementation as the live hypotheses, with the card's own note that diffusion decoding is unsupported in their llama.cpp as weak circumstantial support for the second. Separating them needs the vLLM `zaya` images, which this hardware cannot run. Low confidence either way.
+
+**One measurement worth keeping is the context behaviour under a real agent loop.** Instance 1 peaked at 131,063 prompt tokens against the 131,072 window, nine tokens short, and no sample errored on overflow. The 500-message limit bound first on all three, so the full window was reachable in a live loop without a single `exceed_context_size_error`, which is what the stack is supposed to do and the first confirmation of it on this model at full size. A longer message limit would have hit the ceiling instead.
+
+**An early `predictions.csv` is what the prompt asks for and is what never appeared.** The CECL instructions say to write a complete `predictions.csv` early and refine it. Instance 0 instead created `predictions.py`, then spent six later tool calls trying to read that script back, repeatedly getting an empty or missing file. The sandbox at the end held `predictions.py`, `data/forecast.csv`, `data/policy.json`, `data/pools.csv` and `data/history.csv`, and no submission. That is the same shape as the deepseek pilot, where five of six samples never wrote the file either, on a different model, a different provider and a different task.
+
 ## Remaining Levers
 
 The gap is no longer context, and the fix was never a better model. One server flag moved the measured ceiling from 89,601 tokens to past 298,658, which settles six of the eight tasks outright, so for those the levers that remain are all about the scores. CCAR, migration and CECL are not settled. CCAR and migration reached 216,198 and 231,531 tokens, 72% and 78% of a ceiling that is itself optimistic, and migration crashed the server at that figure and again at 199,374. CECL is the worst of the three and the best measured: eight of its samples have crashed the server between 147,973 and 212,734 tokens, and the two draws that completed the column did so by taking 5 and 11 model calls rather than by surviving a long path ([detail](#the-cecl-column-cost-sixty-nine-hours-of-crashes-and-then-twenty-five-minutes)).
@@ -698,7 +728,7 @@ Tested so far, all 4-bit on the same 48 GB machine, the first four under `mlx_lm
 | Gemma 4 26B A4B QAT | 89,601 to 99,601 | 15.6 GB | 74 tok/s | 2,100 tok/s | all eight tasks |
 | NVIDIA Nemotron 3.5 Lightning 30B A3B | 136,305 reached, not probed | 17.8 GB | not measured | not measured | all eight tasks |
 | Flint 39.8B A2.5B, GGUF | 260,722 served, no failure | about 24 GB | 71 tok/s | 1,491 tok/s | all eight columns, on convention |
-| Zaya1.5-8B-Diffusion, GGUF | 128,488 served, 131,457 refused | 5.6 GB | 94 to 99 tok/s | see note | in progress |
+| Zaya1.5-8B-Diffusion, GGUF | 131,063 reached in a live loop | 5.6 GB | 94 to 99 tok/s | see note | none, no row |
 
 The Flint row's ceiling is not comparable to the four above it. Those are `--prefill-step-size 2048` figures on `mlx_lm.server`, where the setting was the binding constraint; Flint is served by llama.cpp, which has no such setting, and its figure is the largest prompt a growing conversation served without failing. Its decode and prefill numbers are single probes at short context, and its apparent prefill rate rises to 3,819 tok/s at 260k for the reason given under [The Ceiling Is the Configured Window, Not the Memory](#the-ceiling-is-the-configured-window-not-the-memory).
 
