@@ -109,6 +109,7 @@ Worst-case regret over three instances. Lower is better.
 | mimo-v2.5 | 0.000029 |
 | GLM-5.1 | 0.000059 |
 | nemotron-3-super | 0.00056 |
+| Muse-Glimmer-30B (local) | 0.000567 |
 | Flint-39.8B-A2.5B (local) | 0.000567 |
 | gpt-6-luna | 0.00057 |
 | gemma-4-26B-A4B (local) | 0.000571 |

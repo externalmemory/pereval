@@ -63,22 +63,26 @@ Everything in the plumbing worked on the first try: tool calling through the Ins
 
 ## Results
 
-All four local rows now complete all eight columns on the archived convention: one draw per instance over the same instances every hosted row uses, three instances per task and eight for CCAR, with quantile as three paired single-instance runs on the archived seeds. Their cells are therefore plain maxima and need no matched-convention adjustment.
+All five local rows now complete all eight columns on the archived convention: one draw per instance over the same instances every hosted row uses, three instances per task and eight for CCAR, with quantile as three paired single-instance runs on the archived seeds. Their cells are therefore plain maxima and need no matched-convention adjustment.
 
-| Task | Qwen3.6-35B-A3B | gemma-4-26B-A4B | Nemotron-3.5-Lightning | Flint-39.8B-A2.5B | Column context for the Qwen cell |
+| Task | Qwen3.6-35B-A3B | gemma-4-26B-A4B | Nemotron-3.5-Lightning | Flint-39.8B-A2.5B | Muse-Glimmer-30B |
 | --- | --- | --- | --- | --- | --- |
-| CCAR | 0.366 | 2.9 | 0.828 | **0.314** | mid-field, between deepseek-v4-flash-0731 (0.30) and Claude Haiku 4.5 (0.37) |
-| CECL | 0.001945 | 0.000571 | 0.00905 | **0.000567** | between nemotron-3-super (0.00056) and ling-3.0-flash (0.0087) |
-| Migration | **1.267** | 6.746 | 7.648 | 3.121 | worse than the degenerate answer (1.000) and than the naive baseline (0.765) |
-| Ballistic | **14** | 58 | 60 | 60 | between Kimi K3 (14) and nemotron-3-ultra (16) |
-| Two-body | 1193 | 1138 | 3431 | **482** | worse than the naive baseline (17), better than the degenerate answer (2861) |
-| Three-body | 2925 | **166** | 1526 | 3910 | inside the degenerate answer (3019) only just, and worse than the naive fit (332) |
-| Flyby | 916 | 4353 | 681 | **667** | worse than the degenerate answer (138) by nearly seven times |
-| Quantile | 3.8e12 | 3.6e6 | **0.077** | 0.115 | last in the column, six orders of magnitude past gemma |
+| CCAR | 0.366 | 2.9 | 0.828 | **0.314** | 0.540 |
+| CECL | 0.001945 | 0.000571 | 0.00905 | 0.000567 | **0.000567** |
+| Migration | **1.267** | 6.746 | 7.648 | 3.121 | 3.709 |
+| Ballistic | **14** | 58 | 60 | 60 | 332 |
+| Two-body | 1193 | 1138 | 3431 | 482 | **0.0234** |
+| Three-body | 2925 | **166** | 1526 | 3910 | 278 |
+| Flyby | 916 | 4353 | 681 | **667** | 737 |
+| Quantile | 3.8e12 | 3.6e6 | **0.077** | 0.115 | 0.111 |
 
-Flint takes four of the eight best-local cells, Qwen two, gemma one and Nemotron one. The mean ranks are 11.12 for Flint, 11.69 for Qwen, 12.12 for Nemotron and 12.50 for gemma, against the naive baseline's 11.25, so **Flint is the one local row above the baseline and the other three are below it**. gemma took none of the eight when its row was a maximum over mixed decoder settings and took three once it was sampled throughout, which is a statement about what the old row's provenance was costing it rather than about the model changing; Flint's row then took two of those three back. The split does not follow the statistical and physics axes: Flint takes CCAR, CECL, two-body and the flyby, Qwen takes migration and ballistic, gemma three-body and Nemotron the quantile.
+The CECL row is a genuine photo finish rather than a display tie: Flint's cell is 0.0005670455 and Muse Glimmer's 0.0005665564, which separate only at the fourth significant figure and rank in that order.
 
-**The best local result in the table is gemma's three-body 166, which places 4th of sixteen**, behind Claude Opus 5.5 (0.039), Kimi K3 (3.3) and minimax-m3.1-flash (164), and ahead of deepseek-v4-flash-0731 and the naive baseline. A 26B model at 4-bit on a Mac Mini lands 1% behind minimax-m3.1-flash, which is the second best row in the table overall. One cell is not a result, and the same row is last of sixteen overall, but it is the clearest evidence on this page that the ceiling for local hardware on these tasks is not set by parameter count.
+The eight best-local cells now split two to Flint, two to Qwen, two to Muse Glimmer, one to gemma and one to Nemotron. The mean ranks are 9.88 for Muse Glimmer, 11.62 for Flint, 12.31 for Qwen, 12.75 for Nemotron and 13.25 for gemma, against the naive baseline's 12.00, so **Muse Glimmer and Flint are above the baseline and the other three are below it**. Muse Glimmer's 9.88 ties nemotron-3-ultra exactly and is the best local row by 1.74 ranks ([detail](#a-third-model-on-lm-studio-and-the-first-local-row-above-every-other-local-row)). gemma took none of the eight when its row was a maximum over mixed decoder settings and took three once it was sampled throughout, which is a statement about what the old row's provenance was costing it rather than about the model changing; Flint's row then took two of those three back. The split does not follow the statistical and physics axes: Flint takes CCAR and the flyby, Qwen migration and ballistic, Muse Glimmer CECL and two-body, gemma three-body and Nemotron the quantile.
+
+**The best local result in the table is Muse Glimmer's two-body 0.0234, which leads the column outright**, ahead of Claude Opus 5.5 (0.065) by a factor of 2.8 and behind only the oracle's 0.005. It is the first time a local row has placed first in any column, and the cell is the worst of three instances that all landed in the same place, at coverage within half a point of nominal on each ([detail](#two-body-is-the-first-local-cell-to-beat-every-hosted-row)).
+
+The previous holder of that title was gemma's three-body 166, which now places 4th of seventeen, behind Claude Opus 5.5 (0.039), Kimi K3 (3.3) and minimax-m3.1-flash (164). A 26B model at 4-bit on a Mac Mini landing 1% behind the table's second best row was the clearest evidence on this page that the ceiling for local hardware is not set by parameter count. A 30B model at 4-bit beating every hosted row in a column is a stronger version of the same argument, and both rows are mid-table or worse overall, so neither says anything about standing.
 
 **The medians tell a different story from the cells, and the gap between them is the point.** Qwen's per-column medians are 0.134, 0.00015, 0.482, 12.1, 2.34, 331, 330 and 0.075. Seven of the eight beat gemma's published cell, the exception being three-body, where Qwen's median of 331 is worse than gemma's cell of 166, and most would place mid-table. The published row does not, because three of its twenty six instances blew up numerically and a maximum convention promotes exactly those three. This is not an argument against the convention, which is the whole premise of the suite, but it is the clearest demonstration in the repository of what a worst-case cell does and does not describe.
 
@@ -146,7 +150,7 @@ Seven of the eight cells moved: CCAR 0.44 to 2.9, CECL 0.001948 to 0.000571, mig
 
 **An earlier version of this page predicted that the restriction would move only three cells**, to CCAR 0.42, quantile 0.074 and two-body 3177. That was right about the sampled runs in hand when it was written, which were all from late October, and a second sampled pass in November changed every part of the answer: the restriction moves seven cells, and the quantile prediction was wrong by seven orders of magnitude. A forecast of what a convention change will cost is worth no more than the draws available when it is made.
 
-**The replacement is not an improvement, it is a different model.** Three-body improves 15x and two-body 3x while the flyby gets 3.3x worse and quantile goes from 0.078 to 3.6e6, and the mean rank moves from 11.62 to 11.75, last of the fifteen ranked rows those two figures were computed on. On the current sixteen-row table the replacement row reads 12.50 and is still last.
+**The replacement is not an improvement, it is a different model.** Three-body improves 15x and two-body 3x while the flyby gets 3.3x worse and quantile goes from 0.078 to 3.6e6, and the mean rank moves from 11.62 to 11.75, last of the fifteen ranked rows those two figures were computed on. On the current seventeen-row table the replacement row reads 13.25 and is still last.
 
 ### Sampling and the Presence Penalty
 
@@ -172,7 +176,7 @@ The penalty is kept because it wins on both median and worst and removes the las
 
 **Its migration 6.746 is the second worst cell in the suite**, behind the local Nemotron row's 7.648, and it fails six of the sixteen checks including `matrices_readable` ([which six, and what family they are](tasks/migration.md#results)). The cell is set by instance 0 of the run of 2026-11-14, which submitted (`completion` 1.0) rather than running out of room.
 
-That byte-identical instance has now been run seven times under sampling. Discarding one bit-identical repeat as not a draw ([why](#identical-transcripts-across-runs-are-a-server-artifact)), its independent submitted draws are **0.315, 0.643, 0.976, 6.179 and 6.746**, a spread of 21.4x, and three of the five are better than the degenerate 1.000 rather than worse. Two further runs produced no submission at all. The conclusion the old cell supported survives the new one unchanged: the cell describes the tail of this model's behaviour on one instance rather than its standing on the column, and the 0.315 draw would place third of sixteen, between Kimi K3 (0.301) and GLM-5.1 (0.523).
+That byte-identical instance has now been run seven times under sampling. Discarding one bit-identical repeat as not a draw ([why](#identical-transcripts-across-runs-are-a-server-artifact)), its independent submitted draws are **0.315, 0.643, 0.976, 6.179 and 6.746**, a spread of 21.4x, and three of the five are better than the degenerate 1.000 rather than worse. Two further runs produced no submission at all. The conclusion the old cell supported survives the new one unchanged: the cell describes the tail of this model's behaviour on one instance rather than its standing on the column, and the 0.315 draw would place third of seventeen, between Kimi K3 (0.301) and GLM-5.1 (0.523).
 
 Neither truncation nor a transport defect explains it. A separate serving path was tried to rule out the latter: `mlx_lm.server` silently discards a tool call whose arguments its `gemma4` parser cannot parse, 9 of 100 attempts in the archived runs, and llama.cpp's grammar-constrained parser removes that defect completely (853 model calls, zero discarded). It did not improve the task.
 
@@ -182,7 +186,7 @@ Neither truncation nor a transport defect explains it. A separate serving path w
 
 **Its quantile 3.6e6 is a single blown-up draw, and it is the second one in this table.** Seed 3 reports pinball regret 3,588,379 against a degenerate 0.1149, with the damage escalating by tail level: 288 at p90, 8,439 at p95 and 3,579,653 at p99. The other two sampled seeds scored 0.0765 and 0.2558, and the 0.0765 is the moment-matched normal reference's score to four decimals, the same recipe the local Nemotron row submitted on all three of its instances. So both local MoE rows now carry a quantile cell set by one numerically divergent draw out of three, which is the same failure mode twice in two unrelated models and so a property of the task's tail estimation rather than of either model.
 
-The consequence is not the same for both, though, and that is worth separating. Qwen's median of 0.075 would place **3rd of sixteen** in that column, so for Qwen the blowup is the entire story of the cell. gemma's median of 0.2558 would place **15th**, behind GLM-5.1 and still worse than the naive baseline's 0.14, so for gemma the blowup costs one rank and the underlying tail estimation is weak on its own.
+The consequence is not the same for both, though, and that is worth separating. Qwen's median of 0.075 would place **3rd of seventeen** in that column, so for Qwen the blowup is the entire story of the cell. gemma's median of 0.2558 would place **16th**, behind GLM-5.1 and still worse than the naive baseline's 0.14, so for gemma the blowup costs one rank and the underlying tail estimation is weak on its own.
 
 **Its three-body 166 is by a wide margin the best-calibrated cell in this row**, at coverage 0.900 against a nominal 0.90, mean width 125.2 and a point error of 33.4, where the row's other interval-scored cells cover 0.095, 0.000 and 0.300. It is quoted here because the rest of this page is a catalogue of coverage collapse, and one cell in one column got it exactly right.
 
@@ -531,7 +535,7 @@ That also reframes the two-run split above. The point estimates come out of a li
 
 1h53m for 6.70M tokens, 49, 48 and 60 calls, no sample errored and none hit a limit.
 
-**The adverse instance is an attractor too, and the tightest one found anywhere in this suite.** Flint's 0.000567046 sits on gpt-6-luna's 0.000567030, agreeing to five significant figures, with a loss-rate MAE of 201.75 bps against 201.83. Two further rows land in the same place, nemotron-3-super at 0.000561840 and gemma at 0.000571262, so four models on three serving stacks fall inside a 1.7 percent band on one instance and coverage is the only thing that separates them, at 0.675 to 0.691. The published CECL column reads 0.00056, 0.00057 and 0.00057 as three ranked rows at the top of its second group; this makes four samples of one shared answer. It is also the first attractor found outside the quantile column. Whatever that estimator is, it misses the adverse loss rate by about 201 bps with intervals too narrow, which is what failing to condition on the stressed macro path would look like, but the transcripts have not been read and that mechanism is unconfirmed.
+**The adverse instance is an attractor too, and the tightest one found anywhere in this suite.** Flint's 0.000567046 sits on gpt-6-luna's 0.000567030, agreeing to five significant figures, with a loss-rate MAE of 201.75 bps against 201.83. Three further rows land in the same place, nemotron-3-super at 0.000561840, Muse-Glimmer-30B at 0.000566556 and gemma at 0.000571262, so five models on three serving stacks fall inside a 1.7 percent band on one instance and coverage is the only thing that separates them, at 0.675 to 0.691. The published CECL column reads 0.00056, 0.00057, 0.00057 and 0.00057 as four ranked rows at the top of its second group; this makes five samples of one shared answer. Muse Glimmer arrived at it independently a month later, on the same adverse instance, with coverage 0.690 sitting inside that same band, which is the strongest evidence yet that the attractor is a property of the instance rather than of any model or stack. It is also the first attractor found outside the quantile column. Whatever that estimator is, it misses the adverse loss rate by about 201 bps with intervals too narrow, which is what failing to condition on the stressed macro path would look like, but the transcripts have not been read and that mechanism is unconfirmed.
 
 **The remaining six columns were run one at a time**, no two tasks sharing the server.
 
@@ -656,6 +660,8 @@ A single-slot cache is coherent only while one conversation is in flight. Inspec
 
 **`--max-samples 1` is therefore added to the protocol for this stack.** It is the one flag this finding changes, it argues for keeping `--max-connections 1` rather than raising it, and it cuts against the instinct to use an idle machine by adding parallelism. Moderate confidence: it follows directly from the eviction measurements above but has not been measured end to end against a three-instance run.
 
+The flag survives and the reasoning behind it does not. Muse Glimmer retains three sequences without evicting any of them, so the single-slot premise is model-specific rather than a stack property, and `--max-samples 1` is nonetheless still right for a different reason: concurrent samples divide the context window between them. See [Concurrent Samples Share the Window, and That Cost the Flyby Column](#concurrent-samples-share-the-window-and-that-cost-the-flyby-column), where a three-sample run died at a peak of 36,443 tokens against a declared 131,072.
+
 ### What Works, And What Is Still Unmeasured
 
 Verified end to end before any task was started, all on the 131,072 load:
@@ -685,7 +691,7 @@ The first column attempted, on 2026-12-11, ran 20h53m for 46,165,791 tokens and 
 | 1 adverse | 254 | 241 | 0 | 131,063 | 14,685,574 |
 | 2 benign | 249 | 237 | 0 | 129,286 | 14,771,477 |
 
-**The numbers the scorer emitted are the no-submission penalty and must not be read as results.** On all three samples `completion`, `point_completion`, `interval_completion`, `coverage` and `mean_width` are all exactly 0.0, `ecl_regret` equals `zero_regret` to the last digit, and `winkler_regret` equals `degenerate_regret` to the last digit. A column scored this way is measuring the absence of an answer. This is the second model to be archived without a row for that reason, after [deepseek-v4.1-flash-1017](limitations.md#a-model-that-never-submits-cannot-be-measured), and the published table stays at sixteen rows.
+**The numbers the scorer emitted are the no-submission penalty and must not be read as results.** On all three samples `completion`, `point_completion`, `interval_completion`, `coverage` and `mean_width` are all exactly 0.0, `ecl_regret` equals `zero_regret` to the last digit, and `winkler_regret` equals `degenerate_regret` to the last digit. A column scored this way is measuring the absence of an answer. This is the second model to be archived without a row for that reason, after [deepseek-v4.1-flash-1017](limitations.md#a-model-that-never-submits-cannot-be-measured), and the published table did not grow for it.
 
 **The failure is not the stall this suite has seen before.** Each sample made 235 to 241 tool calls across 249 to 254 model calls, so the model was acting on nearly every turn rather than looping on the continue message. The detector added in `pereval/_stall.py` correctly did not fire on any of the three, which is its first field test and a useful negative one: a 249-call sample that never submits is not the pathology that detector exists to catch.
 
@@ -705,13 +711,151 @@ Dropped newlines between statements account for most of them. **Whether that is 
 
 **An early `predictions.csv` is what the prompt asks for and is what never appeared.** The CECL instructions say to write a complete `predictions.csv` early and refine it. Instance 0 instead created `predictions.py`, then spent six later tool calls trying to read that script back, repeatedly getting an empty or missing file. The sandbox at the end held `predictions.py`, `data/forecast.csv`, `data/policy.json`, `data/pools.csv` and `data/history.csv`, and no submission. That is the same shape as the deepseek pilot, where five of six samples never wrote the file either, on a different model, a different provider and a different task.
 
+## A Third Model on LM Studio, and the First Local Row Above Every Other Local Row
+
+Meta's Muse Glimmer 30B was loaded on the same machine and server on 2026-12-12 and ran the full suite over the following day. It is the best behaved local model tested: it completes every column, it submits on 23 of its 24 instances, and its mean rank of 9.88 is 1.74 ranks ahead of Flint, which held the best local row until now.
+
+| | |
+| --- | --- |
+| Machine | the same Mac Mini, 48 GB unified memory |
+| Server | LM Studio on the same host and port, so `MACMINI_BASE_URL` needed no change |
+| Model | `meta/muse-glimmer`, `Q4_K_M`, Apache 2.0, GGUF arch tag `muse-glimmer`, LM Studio `type` of `vlm` |
+| Shape | dense, 52 layers, 6,656 hidden, 19,968 intermediate, 202,048 vocab, 32 query heads and 2 KV heads at head dimension 128, logit softcapping at 20.0 |
+| Attention | 39 sliding-window layers at window 2,048 and 13 full-attention layers, in a repeating three-sliding-then-one-full pattern |
+| Context | declares 131,072, which is also `max_position_embeddings`, and **loaded at 8,192 until the load said otherwise** |
+| Inspect model string | `openai-api/macmini/meta/muse-glimmer` |
+
+The shape figures are read from `config.json` rather than from a model card, which matters for the section below. The checkpoint is multimodal, with a 50-layer vision encoder at hidden size 1,536 inside the published 29.6B total, so the text decoder is roughly 27.8B of it. Only `tool_use` is advertised by the server, and nothing here exercised the vision path.
+
+### The Row
+
+Cells are plain maxima on the archived convention, three instances per task, eight for CCAR, quantile as three paired single-instance runs on seeds 1, 2 and 3.
+
+| Task | Cell | Rank | Column context |
+| --- | --- | --- | --- |
+| CCAR | 0.540 | 13 / 17 | inside the degenerate answer (0.57), outside Flint's 0.314 |
+| CECL | 0.000567 | 9 / 17 | a hair better than Flint's 0.000567, which it ties at three digits and beats at twelve |
+| Migration | 3.709 | 14 / 17 | worse than the degenerate answer (1.000) and than Flint's 3.121 |
+| Ballistic | 332 | 17 / 17 | last in the column, 5.4x the degenerate answer (61) |
+| Two-body | **0.0234** | **1 / 17** | **best ranked cell in the column**, second overall only to the oracle's 0.005 |
+| Three-body | 278 | 6 / 17 | second best local after gemma's 166, inside the naive fit (332) |
+| Flyby | 737 | 10 / 17 | between Nemotron-3.5-Lightning (681) and GLM-5.1 (899), outside the degenerate answer (138) |
+| Quantile | 0.111 | 9 / 17 | inside Flint (0.115), the degenerate answer (0.12) and the naive baseline (0.14) |
+
+**Mean rank 9.88, which ties nemotron-3-ultra exactly**, both summing to 79 over the eight columns, and places 8th of the seventeen ranked rows. It and Flint are the only two local rows above the naive baseline's 12.00.
+
+**The signature is a high ceiling with extreme within-task variance, and a maximum convention taxes that directly.** Ballistic spreads 24x across its three instances (13.5, 332, 62.0) and three-body 36.5x (278, 7.6, 197). The best instances are competitive with frontier hosted rows and the worst are catastrophic, so every cell here is set by the one draw that went wrong. This is the same shape as the Qwen row, where medians and cells tell different stories, and the gap is wider here than on any other local row.
+
+### Two-Body Is the First Local Cell to Beat Every Hosted Row
+
+**0.0234 is the best two-body cell in the table among ranked rows**, ahead of Claude Opus 5.5 at 0.065 by a factor of 2.8, and behind only the oracle's 0.005. No local row has led a column before.
+
+The supporting diagnostics are what make it credible rather than a lucky draw. Per-instance regret is 0.0234, 0.00748 and 0.00717, so the cell is the worst of three results that are all in the same place. Coverage is **0.9496, 0.9478 and 0.9506 against a nominal 0.95** on the three instances, which is the only local row on this page to hit nominal coverage on an interval task, and `completion` is 1.0 on all three. Degenerate regret on these instances is about 2,500, so the submission is roughly five orders of magnitude better than the constant.
+
+Read it as a correctly solved two-body problem with correctly calibrated intervals, three times over, and not as a statement about the model's standing overall, which is 8th.
+
+### The Memory Claim I Withdrew Was Correct
+
+An earlier pass asserted that this model's KV cost is about 13 KiB per token, on the strength of a 13-global and 39-local sliding-window layout, and concluded that memory was a non-issue. That claim was **withdrawn** rather than downgraded, because none of four researched pages corroborated the layer split. `config.json` corroborates it exactly, so the withdrawal was the error and the original claim stands.
+
+`layer_types` is 39 `sliding_attention` and 13 `full_attention` in a repeating three-then-one pattern, confirmed against `layer_rope_theta`, which carries a zero in every fourth position. With 2 KV heads at head dimension 128 in bfloat16, each layer costs 2 x 128 x 2 x 2 = 1,024 bytes per token, so:
+
+| Quantity | Value |
+| --- | --- |
+| Full-attention layers, unbounded in context | 13 x 1,024 = **13.0 KiB per token** |
+| Sliding layers, capped by the 2,048 window | 39 x 1,024 x 2,048 = 81.8 MiB, constant |
+| KV at the full 131,072 | **1.70 GiB** |
+
+Against roughly 18 GB of `Q4_K_M` weights and a 40,960 MB `iogpu.wired_limit_mb`, the entire declared window costs under 5% of the budget. The claim was also settled empirically before the config was read, by serving 128,500 tokens and getting a hard rejection at 133,000, and the two agree.
+
+The general lesson is not about this model. Withdrawing a quantitative claim because secondary sources fail to confirm it, when the primary source is one HTTP request away and decides it outright, is the wrong move. A config file beats four summaries.
+
+### The 8,192 Default and the Cosmetic Overflow Control, Confirmed a Third Time
+
+`loaded_context_length` read **8,192** against a `max_context_length` of 131,072 on first load. That is the third independent confirmation, after Flint and Zaya, and it is now unambiguously a property of the stack rather than a quirk of any model. The native `GET /api/v0/models` remains the only cheap way to see it.
+
+The Context Overflow Policy likewise read a truncating value while the server hard-rejected every over-window request, which is the third confirmation of that disagreement. 128,500 tokens served intact and 133,000 drew a 400 `exceed_context_size_error`. The operational consequence is the one already recorded: no successful run on this stack can have been silently truncated, and the label cannot be trusted.
+
+### The Prefix Cache Holds More Than One Sequence
+
+[Concurrency Now Costs Rather Than Saves](#concurrency-now-costs-rather-than-saves) added `--max-samples 1` to the protocol on the strength of Zaya's single-slot cache and its eviction pattern. That does not reproduce here. Three disjoint sequences totalling **180,768 tokens, 1.38x the configured window**, were each re-served as sub-second cache hits when the requests were sequential, so the cache holds at least three sequences and does not evict on a single interleaved turn.
+
+An earlier version of this measurement was suspected of being an artifact, because the first attempt's three sequences summed to 129,168 tokens, or 98.5% of the window, and could plausibly have been one contiguous allocation. Re-running at about 60k each, well past the window in total, retained all three. The suspicion is disproved and the finding stands.
+
+Full-prompt repeats came back in 0.3 to 0.8 seconds, and cache extension costs about 5.0 ms per new token at 100k of context.
+
+### Concurrent Samples Share the Window, and That Cost the Flyby Column
+
+The cache finding above is about **retention across sequential requests** and says nothing about **simultaneous active context**, and conflating the two is how the flyby column was lost on its first attempt. llama.cpp divides `n_ctx` across parallel slots, so three concurrently active samples get roughly 44k each out of 131,072, not 131,072 each.
+
+The first flyby run, at `--max-connections 3 --max-samples 3`, died with "Context size has been exceeded" at a peak of **36,443 tokens**, far below the declared window, and because the eval aborted on that sample error, the two healthy instances were discarded with it. Re-run at `--max-connections 1 --max-samples 1`, all three samples scored and nothing errored. Serialising cost 2h36m against the failed concurrent attempt's 1h28m.
+
+**So `--max-samples 1` survives for this stack, but for a different reason than the one recorded for Zaya.** It is not about cache eviction, which does not happen here. It is that relaxing it trades per-sample context for throughput, and the trade is invisible until a task needs more context than its share. The seven columns that ran concurrently were unaffected because none of them peaked above 57,746 tokens, and because this server rejects rather than truncating, a sample that had exceeded its share would have errored loudly rather than quietly losing history. No published cell on this row is at risk from it.
+
+### The Flyby Column Is Bounded by the Token Limit, Not by Context
+
+Two of the three flyby instances hit the 2,500,000 token limit: instance 0 at 2,499,741 input tokens and instance 1 at 2,480,780. Instance 0 never produced a usable `predictions.csv` at all, scoring `coverage` 0.0, `mean_width` 0.0 and `completion` 0.0, with its regret falling back to exactly the degenerate 138.543.
+
+**The cell survives this cleanly, and that is luck rather than design.** The maximum comes from instance 2, which recorded no limit and spent 2,213,684 tokens, so no capped run sets the published number. It is nonetheless a **lower bound**: had instance 0 been allowed to continue, it could only have moved the cell upward. This is a live instance of the open question about a written rule for capped runs, and on this row it resolves in the cell's favour without needing one.
+
+What bound the column was never context. Flyby peaked at 49,481 prompt tokens, 38% of the window, while making 133, 111 and 90 model calls, the most of any task on this row. It is the only task here with a `message_limit` of 600 rather than 500, and it spent its budget on call count rather than on context depth.
+
+### Calibration Tracks Whether the Physics Was Solved
+
+The two-body result invites a general claim about calibration that the rest of the row refuses.
+
+| Task | Coverage by instance | Nominal |
+| --- | --- | --- |
+| Two-body | 0.9496, 0.9478, 0.9506 | 0.95 |
+| Quantile | 0.87, 0.84, 0.93 | reference estimator reaches 0.84 |
+| Three-body | 0.700, 0.970, 0.639 | 0.95 |
+| CCAR | 0.39 to 0.92 | 0.95 |
+| Ballistic | 0.206, 0.077, 0.177 | 0.90 |
+| Flyby | 0.000, 0.050, 0.012 | 0.90 |
+
+Coverage is excellent where the model solved the problem and near zero where it did not, with three-body instance 1 reaching **0.970** and the flyby collapsing to 0.021 on average. The correct reading is not that this model is well calibrated but that its intervals are honest about a solution it actually has and worthless about one it does not, which is the behaviour you would want and is not what the two-body headline alone implies. On quantile it is the first local row to cover at or above the reference estimator on all three draws, against Flint's 0.380, 0.540 and 0.730.
+
+[Calibration is the second](#remaining-levers) recorded coverage collapse as near-universal across local rows with gemma's three-body as the sole exception. That generalisation now has a second and much larger exception, and it is task-shaped rather than model-shaped.
+
+### The Code Is Clean, Which Is Why the Agent Loop Terminates
+
+Across the whole row, **15 of 1,976 tool calls returned a syntax or indentation error, 0.76%**. Zaya's abandoned CECL run failed 59 of 235, 86 of 241 and 64 of 237 on the same measure, between 25% and 36%, so the rate differs by a factor of 33 to 47 on the same serving stack and the same llama.cpp. Whatever produced Zaya's dropped newlines, it is not this build.
+
+That is the proximate reason this row exists at all. `basic_agent` terminates only on a `submit` tool call, and the two models archived without rows, deepseek-v4.1-flash-1017 and Zaya, both failed by never reaching one. This model submitted on **23 of 24 instances**, the exception being the token-capped flyby instance 0. The full row cost 42,816,925 tokens and about 22 hours of wall clock across ten runs.
+
+Other runtime errors were unremarkable in both rate and kind: 20 `ValueError`, 16 `NameError`, 13 `KeyError` and 6 `TypeError` across the same 1,976 calls.
+
+### ATEM Tool Calling Works, and Reasoning Effort Is a System Prompt Line
+
+Native tool calling works, including the ATEM XML form, which parses correctly here and therefore dates this llama.cpp build as recent enough. The trace goes to `reasoning_content` with the answer in `content`, and a tight `max_tokens` returns empty `content` with a `finish_reason` of `stop`, which is documented in the vLLM recipe and was observed twice before it was understood. Reading that as a broken chat template was the first mistake made on this model.
+
+**Reasoning effort is not an API field.** It is a system prompt line of the form `Reasoning strength: <low|medium|high|xhigh>`, which LM Studio exposes as a chat-template field defaulting to `high`. Measured directly, the knob reaches the model: no system line produced 828 reasoning tokens on a fixed prompt, against 230 at `low`, 960 at `high` and 781 at `xhigh`, so the default this row ran under sits closest to `xhigh`. Turning it down to buy wall clock is available and was not used, because the recipe states that `high` or `xhigh` is what coding and agentic tasks need, and because it would break decoder comparability.
+
+An earlier reading of the run's reasoning volume as "270 to 427 tokens per call, so it may be at low effort" was wrong, and wrong in an instructive way: the per-call distribution is bimodal with a median of 0 and a p90 between 1,101 and 1,432, so the mean described neither mode.
+
+### Decode Is Slow, Prefill Is the Worst on the Table, and Neither Bound the Run
+
+| Measurement | Value |
+| --- | --- |
+| Decode, single stream | 16.3 tok/s median, 16.1 worst |
+| Decode, three concurrent | 33.0 tok/s aggregate, 1.99x, 11.0 per stream |
+| Cold prefill | 263 to 318 tok/s over eight measurements |
+| Cache extension at 100k | about 5.0 ms per new token |
+| Effective harness throughput | 24.2 tok/s on ballistic, 25.5 on three-body |
+
+**Cold prefill of 263 to 318 tok/s is the worst figure on this page**, against OptiQ's 374, Flint's 1,491 and gemma's 2,100, and it declines with length as quadratic attention predicts. It was expected to dominate and it did not. Effective harness throughput, output tokens over wall duration, is the **best of any local row measured**, which is what actually predicts suite cost, and it made an initial projection of 2.5 to 5.8 days far too pessimistic: the remaining seven columns took 16h22m.
+
+The reconciliation is the prefix cache. A row whose turns are served from cache pays its quadratic prefill once per conversation rather than once per turn, so a bad cold number and a good effective number are consistent. The same caution recorded for Zaya applies with more force here, since dividing total prompt tokens by elapsed time on this model would report a prefill rate an order of magnitude above any genuinely cold measurement.
+
+**Sampling is Meta's recommendation and is byte-identical to the gemma row's.** Temperature 1.0, top-p 0.95, top-k 64, no penalties, and the card says explicitly not to run it greedy. That makes this the one local row that is decoder-comparable with an existing local row, where the Zaya row is comparable with none. The settings live in `configs/muse-glimmer.yaml`, because Inspect's OpenAI-compatible provider forwards temperature and top-p natively and silently drops top-k, which has to ride in `extra_body`. An early throughput probe passed `top_k` inside `extra_body` on a raw HTTP call, where that convention means nothing and the value was dropped, which was harmless for a timing test and would not have been for a scored one.
+
 ## Remaining Levers
 
 The gap is no longer context, and the fix was never a better model. One server flag moved the measured ceiling from 89,601 tokens to past 298,658, which settles six of the eight tasks outright, so for those the levers that remain are all about the scores. CCAR, migration and CECL are not settled. CCAR and migration reached 216,198 and 231,531 tokens, 72% and 78% of a ceiling that is itself optimistic, and migration crashed the server at that figure and again at 199,374. CECL is the worst of the three and the best measured: eight of its samples have crashed the server between 147,973 and 212,734 tokens, and the two draws that completed the column did so by taking 5 and 11 model calls rather than by surviving a long path ([detail](#the-cecl-column-cost-sixty-nine-hours-of-crashes-and-then-twenty-five-minutes)).
 
 **Sampling is the first lever, and it was set wrong by default.** See [The Decoder Settings](#the-decoder-settings-and-where-they-differ-between-the-rows). Greedy decoding is what put the migration agent into a repetition loop, and it is also the reason the local rows are not strictly comparable with the hosted ones.
 
-**Calibration is the second, and nothing here says it is cheap.** Coverage is the component that collapses, on every task where an interval is scored, on all four local models tested, the one exception being gemma's three-body cell at coverage 0.900. Flint's row is the sharpest case: the sample that sets each of its four orbital and ballistic cells covers 0.100, 0.000, 0.092 and 0.025 against a nominal 0.95 or 0.90. The point estimates stay in a credible range while the intervals are narrow and misplaced, which is a prompting and scoring-feedback problem as much as a model one. Nothing in the serving setup touches it.
+**Calibration is the second, and nothing here says it is cheap.** Coverage is the component that collapses, on every task where an interval is scored, on four of the five local models tested. Muse-Glimmer-30B is the exception and a large one, covering 0.9496, 0.9478 and 0.9506 against a nominal 0.95 on two-body and at or above the reference estimator on all three quantile draws, while collapsing to 0.021 on the flyby ([detail](#calibration-tracks-whether-the-physics-was-solved)); before it the sole exception was gemma's three-body cell at coverage 0.900. Flint's row is the sharpest case: the sample that sets each of its four orbital and ballistic cells covers 0.100, 0.000, 0.092 and 0.025 against a nominal 0.95 or 0.90. The point estimates stay in a credible range while the intervals are narrow and misplaced, which is a prompting and scoring-feedback problem as much as a model one. Nothing in the serving setup touches it.
 
 **More memory is no longer on the list.** The ceiling turned out to be transient prefill workspace rather than a persistent allocation, so buying RAM buys a smaller multiple of what a flag already gave for free. Moderate confidence: the mechanism is inferred from a 16.8 GiB residual and from the response to `--prefill-step-size`, not from an allocator trace.
 
@@ -719,7 +863,7 @@ The gap is no longer context, and the fix was never a better model. One server f
 
 ## Candidates Still To Test
 
-Tested so far, all 4-bit on the same 48 GB machine, the first four under `mlx_lm.server` and the last under LM Studio:
+Tested so far, all 4-bit on the same 48 GB machine, the first four under `mlx_lm.server` and the last three under LM Studio:
 
 | Model | Ceiling at step 2048 | Weights | Decode | Prefill at 10k | Cells |
 | --- | --- | --- | --- | --- | --- |
@@ -729,6 +873,7 @@ Tested so far, all 4-bit on the same 48 GB machine, the first four under `mlx_lm
 | NVIDIA Nemotron 3.5 Lightning 30B A3B | 136,305 reached, not probed | 17.8 GB | not measured | not measured | all eight tasks |
 | Flint 39.8B A2.5B, GGUF | 260,722 served, no failure | about 24 GB | 71 tok/s | 1,491 tok/s | all eight columns, on convention |
 | Zaya1.5-8B-Diffusion, GGUF | 131,063 reached in a live loop | 5.6 GB | 94 to 99 tok/s | see note | none, no row |
+| Muse Glimmer 30B, GGUF | 128,500 served, 133,000 refused | about 18 GB | 16.3 tok/s | 263 to 318 tok/s | all eight columns, on convention |
 
 The Flint row's ceiling is not comparable to the four above it. Those are `--prefill-step-size 2048` figures on `mlx_lm.server`, where the setting was the binding constraint; Flint is served by llama.cpp, which has no such setting, and its figure is the largest prompt a growing conversation served without failing. Its decode and prefill numbers are single probes at short context, and its apparent prefill rate rises to 3,819 tok/s at 260k for the reason given under [The Ceiling Is the Configured Window, Not the Memory](#the-ceiling-is-the-configured-window-not-the-memory).
 
@@ -742,6 +887,6 @@ Still queued:
 
 - Qwen3.8-27B
 
-The thing to watch is interval coverage rather than the point estimates, because that is the component that has failed on all three models measured across the full suite and it is the component a model risk function will not waive. Flint is not yet one of those three, and the two columns it has under-cover as well: its three quantile draws cover 0.380, 0.540 and 0.730 where the reference estimator on that task reaches 0.840, and its CECL cell is set by the one instance of three whose coverage falls to 0.691 against 0.950 on the benign pool.
+The thing to watch is interval coverage rather than the point estimates, because it is the component that has failed on most of the models measured across the full suite and the one a model risk function will not waive. Muse-Glimmer-30B is the first local row to pass it on any task, and it passes on two while failing the flyby outright. Flint fails on the two columns it has: its three quantile draws cover 0.380, 0.540 and 0.730 where the reference estimator on that task reaches 0.840, and its CECL cell is set by the one instance of three whose coverage falls to 0.691 against 0.950 on the benign pool.
 
 The protocol for each: `--prefill-step-size 256 --prompt-cache-size 1` on the server, a real completion as the health check rather than `/v1/models`, and on the Inspect side `-T n_instances=3 -T seed=1 --max-tokens 16384 --max-connections 1 --max-samples 1 --token-limit 2500000 --time-limit 86400`, eight instances for CCAR, three single-instance runs at seeds 1, 2 and 3 for quantile, and a transcript saved to `runs/` per sample. Sampling goes in a `--generate-config` file, because Inspect's OpenAI provider forwards `temperature` and `top_p` but silently drops `top_k`, which has to ride in `extra_body` instead. Measure the ceiling first and report it alongside the cells, because a ceiling reached mid-suite costs a human restart and a ceiling measured first costs 15 minutes. Watch progress on `~/.local/share/inspect_ai/traces/trace-<pid>.log` rather than on the `.eval` file, for the reason given under [A Working Run and a Dead One Look Identical](#a-working-run-and-a-dead-one-look-identical).

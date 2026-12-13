@@ -83,6 +83,7 @@ Worst-case regret over eight instances. Lower is better.
 | Qwen3.6-35B-A3B (local) | 0.366 |
 | Claude Haiku 4.5 | 0.37 |
 | nemotron-3-super | 0.45 |
+| Muse-Glimmer-30B (local) | 0.540 |
 | mimo-v2.5 | 0.57 |
 | *Degenerate answer* | *0.57* |
 | Nemotron-3.5-Lightning (local) | 0.828 |
