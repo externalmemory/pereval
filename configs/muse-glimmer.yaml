@@ -1,0 +1,8 @@
+# Meta's recommended sampler for Muse Glimmer 30B: temperature 1.0, top_p 0.95,
+# top_k 64, no penalties. The card says explicitly not to run it greedy.
+# Inspect's OpenAI-compatible provider forwards temperature and top_p natively
+# but drops top_k silently, so top_k rides in extra_body.
+temperature: 1.0
+top_p: 0.95
+extra_body:
+  top_k: 64
