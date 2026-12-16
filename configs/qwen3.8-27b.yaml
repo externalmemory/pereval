@@ -1,0 +1,7 @@
+# Qwen3.8-27B's own generation_config: temperature 1.0, top_p 0.95, top_k 20.
+# Inspect's OpenAI-compatible provider forwards temperature and top_p natively
+# and drops top_k in silence, so top_k rides in extra_body.
+temperature: 1.0
+top_p: 0.95
+extra_body:
+  top_k: 20
