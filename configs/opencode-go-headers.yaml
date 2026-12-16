@@ -1,0 +1,6 @@
+# OpenCode Go rejects a generic SDK or HTTP-library user-agent, and requires a
+# per-conversation session header of direct callers. Inspect sends neither by
+# default. See docs/setup.md.
+default_headers:
+  user-agent: "pereval/0.1 (+https://github.com/externalmemory/pereval)"
+  x-opencode-session: "6f1c2a10-9b3d-4e7a-8c52-0d4f1a7b3e95"
