@@ -78,11 +78,11 @@ All five local rows now complete all eight columns on the archived convention: o
 
 The CECL row is a genuine photo finish rather than a display tie: Flint's cell is 0.0005670455 and Muse Glimmer's 0.0005665564, which separate only at the fourth significant figure and rank in that order.
 
-The eight best-local cells now split two to Flint, two to Qwen, two to Muse Glimmer, one to gemma and one to Nemotron. The mean ranks are 9.88 for Muse Glimmer, 11.62 for Flint, 12.31 for Qwen, 12.75 for Nemotron and 13.25 for gemma, against the naive baseline's 12.00, so **Muse Glimmer and Flint are above the baseline and the other three are below it**. Muse Glimmer's 9.88 ties nemotron-3-ultra exactly and is the best local row by 1.74 ranks ([detail](#a-third-model-on-lm-studio-and-the-first-local-row-above-every-other-local-row)). gemma took none of the eight when its row was a maximum over mixed decoder settings and took three once it was sampled throughout, which is a statement about what the old row's provenance was costing it rather than about the model changing; Flint's row then took two of those three back. The split does not follow the statistical and physics axes: Flint takes CCAR and the flyby, Qwen migration and ballistic, Muse Glimmer CECL and two-body, gemma three-body and Nemotron the quantile.
+The eight best-local cells now split two to Flint, two to Qwen, two to Muse Glimmer, one to gemma and one to Nemotron. The mean ranks are 10.75 for Muse Glimmer, 12.38 for Flint, 13.19 for Qwen, 13.50 for Nemotron and 14.00 for gemma, against the naive baseline's 12.75, so **Muse Glimmer and Flint are above the baseline and the other three are below it**. Muse Glimmer's 10.75 is the best local row by 1.63 ranks ([detail](#a-third-model-on-lm-studio-and-the-first-local-row-above-every-other-local-row)). gemma took none of the eight when its row was a maximum over mixed decoder settings and took three once it was sampled throughout, which is a statement about what the old row's provenance was costing it rather than about the model changing; Flint's row then took two of those three back. The split does not follow the statistical and physics axes: Flint takes CCAR and the flyby, Qwen migration and ballistic, Muse Glimmer CECL and two-body, gemma three-body and Nemotron the quantile.
 
-**The best local result in the table is Muse Glimmer's two-body 0.0234, which leads the column outright**, ahead of Claude Opus 5.5 (0.065) by a factor of 2.8 and behind only the oracle's 0.005. It is the first time a local row has placed first in any column, and the cell is the worst of three instances that all landed in the same place, at coverage within half a point of nominal on each ([detail](#two-body-is-the-first-local-cell-to-beat-every-hosted-row)).
+**The best local result in the table is Muse Glimmer's two-body 0.0234**, ahead of Claude Opus 5.5 (0.065) by a factor of 2.8 and behind only the oracle's 0.005 and, since 2026-12-17, SubQ Savant 1.4's 0.00723. It led the column outright when it was measured, which was the first time a local row had placed first in any column, and it now places second. The cell is the worst of three instances that all landed in the same place, at coverage within half a point of nominal on each ([detail](#two-body-is-the-first-local-cell-to-beat-every-hosted-row)).
 
-The previous holder of that title was gemma's three-body 166, which now places 4th of seventeen, behind Claude Opus 5.5 (0.039), Kimi K3 (3.3) and minimax-m3.1-flash (164). A 26B model at 4-bit on a Mac Mini landing 1% behind the table's second best row was the clearest evidence on this page that the ceiling for local hardware is not set by parameter count. A 30B model at 4-bit beating every hosted row in a column is a stronger version of the same argument, and both rows are mid-table or worse overall, so neither says anything about standing.
+The previous holder of that title was gemma's three-body 166, which now places 4th of eighteen, behind Claude Opus 5.5 (0.039), Kimi K3 (3.3) and minimax-m3.1-flash (164). A 26B model at 4-bit on a Mac Mini landing 1% behind the table's second best row was the clearest evidence on this page that the ceiling for local hardware is not set by parameter count. A 30B model at 4-bit beating every hosted row in a column is a stronger version of the same argument, and both rows are mid-table or worse overall, so neither says anything about standing.
 
 **The medians tell a different story from the cells, and the gap between them is the point.** Qwen's per-column medians are 0.134, 0.00015, 0.482, 12.1, 2.34, 331, 330 and 0.075. Seven of the eight beat gemma's published cell, the exception being three-body, where Qwen's median of 331 is worse than gemma's cell of 166, and most would place mid-table. The published row does not, because three of its twenty six instances blew up numerically and a maximum convention promotes exactly those three. This is not an argument against the convention, which is the whole premise of the suite, but it is the clearest demonstration in the repository of what a worst-case cell does and does not describe.
 
@@ -150,7 +150,7 @@ Seven of the eight cells moved: CCAR 0.44 to 2.9, CECL 0.001948 to 0.000571, mig
 
 **An earlier version of this page predicted that the restriction would move only three cells**, to CCAR 0.42, quantile 0.074 and two-body 3177. That was right about the sampled runs in hand when it was written, which were all from late October, and a second sampled pass in November changed every part of the answer: the restriction moves seven cells, and the quantile prediction was wrong by seven orders of magnitude. A forecast of what a convention change will cost is worth no more than the draws available when it is made.
 
-**The replacement is not an improvement, it is a different model.** Three-body improves 15x and two-body 3x while the flyby gets 3.3x worse and quantile goes from 0.078 to 3.6e6, and the mean rank moves from 11.62 to 11.75, last of the fifteen ranked rows those two figures were computed on. On the current seventeen-row table the replacement row reads 13.25 and is still last.
+**The replacement is not an improvement, it is a different model.** Three-body improves 15x and two-body 3x while the flyby gets 3.3x worse and quantile goes from 0.078 to 3.6e6, and the mean rank moves from 11.62 to 11.75, last of the fifteen ranked rows those two figures were computed on. On the current eighteen-row table the replacement row reads 14.00 and is still last.
 
 ### Sampling and the Presence Penalty
 
@@ -176,7 +176,7 @@ The penalty is kept because it wins on both median and worst and removes the las
 
 **Its migration 6.746 is the second worst cell in the suite**, behind the local Nemotron row's 7.648, and it fails six of the sixteen checks including `matrices_readable` ([which six, and what family they are](tasks/migration.md#results)). The cell is set by instance 0 of the run of 2026-11-14, which submitted (`completion` 1.0) rather than running out of room.
 
-That byte-identical instance has now been run seven times under sampling. Discarding one bit-identical repeat as not a draw ([why](#identical-transcripts-across-runs-are-a-server-artifact)), its independent submitted draws are **0.315, 0.643, 0.976, 6.179 and 6.746**, a spread of 21.4x, and three of the five are better than the degenerate 1.000 rather than worse. Two further runs produced no submission at all. The conclusion the old cell supported survives the new one unchanged: the cell describes the tail of this model's behaviour on one instance rather than its standing on the column, and the 0.315 draw would place third of seventeen, between Kimi K3 (0.301) and GLM-5.1 (0.523).
+That byte-identical instance has now been run seven times under sampling. Discarding one bit-identical repeat as not a draw ([why](#identical-transcripts-across-runs-are-a-server-artifact)), its independent submitted draws are **0.315, 0.643, 0.976, 6.179 and 6.746**, a spread of 21.4x, and three of the five are better than the degenerate 1.000 rather than worse. Two further runs produced no submission at all. The conclusion the old cell supported survives the new one unchanged: the cell describes the tail of this model's behaviour on one instance rather than its standing on the column, and the 0.315 draw would place fourth of eighteen, between Kimi K3 (0.301) and GLM-5.1 (0.523).
 
 Neither truncation nor a transport defect explains it. A separate serving path was tried to rule out the latter: `mlx_lm.server` silently discards a tool call whose arguments its `gemma4` parser cannot parse, 9 of 100 attempts in the archived runs, and llama.cpp's grammar-constrained parser removes that defect completely (853 model calls, zero discarded). It did not improve the task.
 
@@ -186,7 +186,7 @@ Neither truncation nor a transport defect explains it. A separate serving path w
 
 **Its quantile 3.6e6 is a single blown-up draw, and it is the second one in this table.** Seed 3 reports pinball regret 3,588,379 against a degenerate 0.1149, with the damage escalating by tail level: 288 at p90, 8,439 at p95 and 3,579,653 at p99. The other two sampled seeds scored 0.0765 and 0.2558, and the 0.0765 is the moment-matched normal reference's score to four decimals, the same recipe the local Nemotron row submitted on all three of its instances. So both local MoE rows now carry a quantile cell set by one numerically divergent draw out of three, which is the same failure mode twice in two unrelated models and so a property of the task's tail estimation rather than of either model.
 
-The consequence is not the same for both, though, and that is worth separating. Qwen's median of 0.075 would place **3rd of seventeen** in that column, so for Qwen the blowup is the entire story of the cell. gemma's median of 0.2558 would place **16th**, behind GLM-5.1 and still worse than the naive baseline's 0.14, so for gemma the blowup costs one rank and the underlying tail estimation is weak on its own.
+The consequence is not the same for both, though, and that is worth separating. Qwen's median of 0.075 would place **3rd of eighteen** in that column, so for Qwen the blowup is the entire story of the cell. gemma's median of 0.2558 would place **16th of eighteen**, behind GLM-5.1 and still worse than the naive baseline's 0.14, so for gemma the blowup costs one rank and the underlying tail estimation is weak on its own.
 
 **Its three-body 166 is by a wide margin the best-calibrated cell in this row**, at coverage 0.900 against a nominal 0.90, mean width 125.2 and a point error of 33.4, where the row's other interval-scored cells cover 0.095, 0.000 and 0.300. It is quoted here because the rest of this page is a catalogue of coverage collapse, and one cell in one column got it exactly right.
 
@@ -733,26 +733,26 @@ Cells are plain maxima on the archived convention, three instances per task, eig
 
 | Task | Cell | Rank | Column context |
 | --- | --- | --- | --- |
-| CCAR | 0.540 | 13 / 17 | inside the degenerate answer (0.57), outside Flint's 0.314 |
-| CECL | 0.000567 | 9 / 17 | a hair better than Flint's 0.000567, which it ties at three digits and beats at twelve |
-| Migration | 3.709 | 14 / 17 | worse than the degenerate answer (1.000) and than Flint's 3.121 |
-| Ballistic | 332 | 17 / 17 | last in the column, 5.4x the degenerate answer (61) |
-| Two-body | **0.0234** | **1 / 17** | **best ranked cell in the column**, second overall only to the oracle's 0.005 |
-| Three-body | 278 | 6 / 17 | second best local after gemma's 166, inside the naive fit (332) |
-| Flyby | 737 | 10 / 17 | between Nemotron-3.5-Lightning (681) and GLM-5.1 (899), outside the degenerate answer (138) |
-| Quantile | 0.111 | 9 / 17 | inside Flint (0.115), the degenerate answer (0.12) and the naive baseline (0.14) |
+| CCAR | 0.540 | 14 / 18 | inside the degenerate answer (0.57), outside Flint's 0.314 |
+| CECL | 0.000567 | 10 / 18 | a hair better than Flint's 0.000567, which it ties at three digits and beats at twelve |
+| Migration | 3.709 | 15 / 18 | worse than the degenerate answer (1.000) and than Flint's 3.121 |
+| Ballistic | 332 | 18 / 18 | last in the column, 5.4x the degenerate answer (61) |
+| Two-body | 0.0234 | 2 / 18 | led the column when measured; second since SubQ Savant 1.4's 0.00723 |
+| Three-body | 278 | 7 / 18 | second best local after gemma's 166, inside the naive fit (332) |
+| Flyby | 737 | 11 / 18 | between Nemotron-3.5-Lightning (681) and GLM-5.1 (899), outside the degenerate answer (138) |
+| Quantile | 0.111 | 9 / 18 | inside Flint (0.115), the degenerate answer (0.12) and the naive baseline (0.14) |
 
-**Mean rank 9.88, which ties nemotron-3-ultra exactly**, both summing to 79 over the eight columns, and places 8th of the seventeen ranked rows. It and Flint are the only two local rows above the naive baseline's 12.00.
+**Mean rank 10.75**, summing to 86 over the eight columns, which places 10th of the eighteen ranked rows. It and Flint are the only two local rows above the naive baseline's 12.75. It tied nemotron-3-ultra exactly at 9.88 before the SubQ Savant row was added; the two now read 10.75 and 10.62, which is a change in the field rather than in either row.
 
 **The signature is a high ceiling with extreme within-task variance, and a maximum convention taxes that directly.** Ballistic spreads 24x across its three instances (13.5, 332, 62.0) and three-body 36.5x (278, 7.6, 197). The best instances are competitive with frontier hosted rows and the worst are catastrophic, so every cell here is set by the one draw that went wrong. This is the same shape as the Qwen row, where medians and cells tell different stories, and the gap is wider here than on any other local row.
 
 ### Two-Body Is the First Local Cell to Beat Every Hosted Row
 
-**0.0234 is the best two-body cell in the table among ranked rows**, ahead of Claude Opus 5.5 at 0.065 by a factor of 2.8, and behind only the oracle's 0.005. No local row has led a column before.
+**0.0234 was the best two-body cell in the table among ranked rows when it was measured**, ahead of Claude Opus 5.5 at 0.065 by a factor of 2.8, and behind only the oracle's 0.005. No local row had led a column before. SubQ Savant 1.4 took the column on 2026-12-17 with 0.00723, so the cell now places second; the heading above and the reading below are left as written, because what they describe is the measurement and not the standing.
 
 The supporting diagnostics are what make it credible rather than a lucky draw. Per-instance regret is 0.0234, 0.00748 and 0.00717, so the cell is the worst of three results that are all in the same place. Coverage is **0.9496, 0.9478 and 0.9506 against a nominal 0.95** on the three instances, which is the only local row on this page to hit nominal coverage on an interval task, and `completion` is 1.0 on all three. Degenerate regret on these instances is about 2,500, so the submission is roughly five orders of magnitude better than the constant.
 
-Read it as a correctly solved two-body problem with correctly calibrated intervals, three times over, and not as a statement about the model's standing overall, which is 8th.
+Read it as a correctly solved two-body problem with correctly calibrated intervals, three times over, and not as a statement about the model's standing overall, which is 10th.
 
 ### The Memory Claim I Withdrew Was Correct
 

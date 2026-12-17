@@ -71,7 +71,8 @@ Worst-case regret over eight instances. Lower is better.
 | Model | CCAR |
 | --- | --- |
 | *Oracle (true model)* | *0.031* |
-| GLM-5.1 | **0.055** |
+| SubQ Savant 1.4 | **0.0429** |
+| GLM-5.1 | 0.055 |
 | Claude Opus 5.5 | 0.077 |
 | minimax-m3.1-flash | 0.080 |
 | gpt-6-luna | 0.117 |

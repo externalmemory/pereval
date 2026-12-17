@@ -49,7 +49,8 @@ Worst-case regret over three instances per task, ordered by the two-body column.
 | Model | Two-body | Three-body | Flyby |
 | --- | --- | --- | --- |
 | *Oracle (true model)* | *0.005* | *0.039* | *0.31* |
-| Muse-Glimmer-30B (local) | **0.0234** | 278 | 737 |
+| SubQ Savant 1.4 | **0.00723** | 272 | 407 |
+| Muse-Glimmer-30B (local) | 0.0234 | 278 | 737 |
 | Claude Opus 5.5 | 0.065 | **0.0393** | **24** |
 | minimax-m3.1-flash | 0.069 | 164 | 361 |
 | GLM-5.1 | 0.092 | 436 | 899 |
@@ -74,7 +75,7 @@ Worst-case regret over three instances per task, ordered by the two-body column.
 
 **Three-body has a ceiling rather than headroom.** Claude Opus 5.5 sits on the oracle, so there is nothing left to win, and the next row is two orders of magnitude behind it. Most of the field is still worse than the naive harmonic fit, which is the shape of a task that needs a leap rather than more effort.
 
-**The flyby is the column where leading it is not solving it.** Fourteen of the seventeen ranked rows are worse than the degenerate constant. The leader's cell averages three draws of 0.52, 70 and 0.44, so it is a model that usually solves the task and occasionally fails it outright, reported under a convention that keeps the failure. gpt-6-luna reaches a comparable cell by the opposite route, buying coverage with interval width rather than accuracy ([detail](../models.md#gpt-6-luna)).
+**The flyby is the column where leading it is not solving it.** Fifteen of the eighteen ranked rows are worse than the degenerate constant. The leader's cell averages three draws of 0.52, 70 and 0.44, so it is a model that usually solves the task and occasionally fails it outright, reported under a convention that keeps the failure. gpt-6-luna reaches a comparable cell by the opposite route, buying coverage with interval width rather than accuracy ([detail](../models.md#gpt-6-luna)).
 
 A low regret at a coverage near 1.00 is the signature to watch for: it means enormously wide intervals that always contain the truth and are crushed by the width penalty, rather than a fitted orbit.
 

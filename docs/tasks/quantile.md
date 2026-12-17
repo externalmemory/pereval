@@ -74,6 +74,7 @@ Worst-case regret over three instances. Lower is better.
 | *Naive baseline* | *0.14* |
 | mimo-v2.5 | 0.15 |
 | GLM-5.1 | 0.25 |
+| SubQ Savant 1.4 | 0.317 |
 | gemma-4-26B-A4B (local) | 3.6e6 |
 | Qwen3.6-35B-A3B (local) | 3.8e12 |
 | *Oracle (true model)* | *none* |

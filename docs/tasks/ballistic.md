@@ -52,6 +52,7 @@ Worst-case regret over three instances. Lower is better.
 | nemotron-3-super | 60 |
 | *Degenerate answer* | *61* |
 | Claude Haiku 4.5 | 83 |
+| SubQ Savant 1.4 | 252 |
 | Muse-Glimmer-30B (local) | 332 |
 | *Oracle (true model)* | *none* |
 

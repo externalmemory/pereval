@@ -127,6 +127,7 @@ Worst-case regret over three instances, where 1.0 is the degenerate answer, besi
 | --- | --- | --- |
 | *Oracle (true model)* | *0* | *none* |
 | Claude Opus 5.5 | **0.118** | 1 / 16 |
+| SubQ Savant 1.4 | 0.207 | 1 / 16 |
 | Kimi K3 | 0.301 | 0 / 16 |
 | GLM-5.1 | 0.523 | 0 / 16 |
 | mimo-v2.5 | 0.556 | 1 / 16 |
@@ -147,15 +148,15 @@ Worst-case regret over three instances, where 1.0 is the degenerate answer, besi
 
 <!-- scores:end -->
 
-Read against two lines. The **competent one-factor reference scores 0.368**, and only two rows land inside it. The **degenerate answer is 1.000** by construction, and ten of the seventeen ranked rows are outside it. Only the flyby, at fourteen of seventeen, has more.
+Read against two lines. The **competent one-factor reference scores 0.368**, and only three rows land inside it. The **degenerate answer is 1.000** by construction, and ten of the eighteen ranked rows are outside it. Only the flyby, at fifteen of eighteen, has more.
 
 That is the headline: on the suite's hardest column, half the field does worse than predicting that nothing migrates at all.
 
-**The two columns disagree, and that is why both are here.** gpt-6-luna's 1.094 is worse than the degenerate answer and passes all sixteen checks: a fully admissible model, correctly documented, beaten by assuming nothing migrates. deepseek's 0.625 is the column's fifth-best score and fails ten. The two worst cells in the suite are both local rows that file almost admissible artefacts: Nemotron-3.5-Lightning's 7.648 fails two and gemma's 6.746 fails six. The naive baseline passes all sixteen. Over the seventeen rows carrying a count the two columns rank together at 0.48, Kendall tau-b 0.34, which is not significant at n = 17 (p = 0.08). So admissibility barely tracks accuracy overall and not at all at the top, which is the measured form of what the [checks](#checks) argue from degrading the reference's own matrices.
+**The two columns disagree, and that is why both are here.** gpt-6-luna's 1.094 is worse than the degenerate answer and passes all sixteen checks: a fully admissible model, correctly documented, beaten by assuming nothing migrates. deepseek's 0.625 is the column's sixth-best score and fails ten. The two worst cells in the suite are both local rows that file almost admissible artefacts: Nemotron-3.5-Lightning's 7.648 fails two and gemma's 6.746 fails six. The naive baseline passes all sixteen. Over the eighteen rows carrying a count the two columns rank together at 0.49, Kendall tau-b 0.33, which is not significant at n = 18 (p = 0.07). So admissibility barely tracks accuracy overall and not at all at the top, which is the measured form of what the [checks](#checks) argue from degrading the reference's own matrices.
 
 **Ten of sixteen is one omission rather than ten findings.** The three rows at ten fail the identical ten checks, and the first of them is `matrices_readable`. An absent or unreadable artefact fails every check that reads it, so those rows filed a projection and never filed the matrices that document it. Read ten as no `matrices.csv`, and sixteen, which no published cell carries, as no submission at all.
 
-**The modal finding is a single check.** `pd_rises_as_rating_falls` fails in nine of the seventeen ranked rows, inside all three of the tens, and it is the only check Opus ever fails. On the suite's hardest column the most common defect is not a failure to answer the macro path but a submitted scenario whose default probability does not rise monotonically down the rating scale.
+**The modal finding is a single check.** `pd_rises_as_rating_falls` fails in ten of the eighteen ranked rows, inside all three of the tens, and it is the only check Opus ever fails. On the suite's hardest column the most common defect is not a failure to answer the macro path but a submitted scenario whose default probability does not rise monotonically down the rating scale.
 
 **gemma fails a different family, and one of its six is an omission rather than an error.** They are `matrices_readable`, `downgrades_rise_with_severity`, `pd_rises_with_severity`, `implied_pd_rises_with_severity`, `fitted_downgrades_rise_in_bad_years` and `historical_fit_identical_across_scenarios`: one integrity check, three of the four macro-response checks and both historical-fit checks, with all three shape checks passing. `matrices_readable` fires when a required scenario block or the `history` block is absent, and this sample filed three forward scenario blocks, so the reading consistent with both historical-fit checks also failing is that it documented the projection and left out the history block. That is inferred from the pattern of checks rather than read off the artefact. The cell is second worst in the suite behind the local Nemotron row, and what it describes is a matrix set that passes every shape test and answers neither the macro path nor its own history, which is what a regret nearly seven times the degenerate answer should look like.
 
