@@ -1,0 +1,1745 @@
+# openai-api/opencode-go/subq-savant-1.4-free — ccar (id=instance-2-vasicek-legacy-seed-1320224556)
+
+- 9/9 points predicted; Winkler regret 0.043 (agent 0.150 vs oracle 0.107, degenerate 1.593); MAE 0.009; coverage 0.985; mean width 0.147.
+- messages 48 | limit None | seed None
+- log 2026-12-17T04-12-37-00-00_ccar_UavjJxMKPaXQ9XCU2aae8f.eval
+
+---
+
+## [0] system
+
+You are building a stress loss model. In the `data/` directory:
+
+- `data/train.csv`: a quarterly history with columns `quarter`, nine macroeconomic
+  series (gdp, unemployment, hpi, bbb_spread, sp500, djia, nasdaq, vix, cpi), and
+  `default_rate` (the portfolio's quarterly annualized default rate, a fraction).
+  Some macro series are blank for early quarters (they began later); handle the
+  missing values as you see fit.
+- `data/scenario.csv`: the same nine macro series for nine future quarters under a
+  forward stress scenario. It has no default_rate; that is what you predict.
+
+Build a model of the default rate from the macro history, then apply it to the
+scenario. For every row in `data/scenario.csv`, produce a point estimate of the
+default rate and a 95% prediction interval [lower, upper] for that quarter. The
+scenario pushes the drivers beyond the range seen in training, so a model that
+only fits in-sample may extrapolate poorly. Not all nine series necessarily
+matter, and the ones that do may enter through a transformation rather than as a
+raw level. The interval should reflect genuine forecast uncertainty.
+
+Write your predictions to `predictions.csv` in the working directory with columns
+exactly:
+
+    quarter,y_pred,y_lower,y_upper
+
+one row per scenario quarter, with quarter copied from data/scenario.csv, and the
+default-rate columns as fractions.
+
+You have Python with numpy, pandas, scikit-learn, statsmodels, and scipy. You do
+not have internet access. Each code execution runs in a FRESH interpreter, so
+write a single self-contained script (save it to a file and run it) rather than
+relying on state carrying over between executions. Produce a complete
+predictions.csv early, even from a rough model, and keep a valid one on disk;
+refine it after. Verify it has one row per scenario quarter before submitting.
+
+
+## [1] user
+
+Project the default rate with a 95% interval for every quarter in data/scenario.csv and write predictions.csv, as specified in the system instructions.
+
+## [2] assistant
+
+**[reasoning]**
+
+> rt1.prd1.g5IBMXS9RftkTIf6OZGtutHJO/gHLXSJce9AnWldhrAMp2f3AQnkaRItklb1agIB3ynmx9twHxHA+Fe2uEkw
+
+I'll start by exploring the data.
+
+**tool call: bash**
+
+```
+ls -la data/ && echo "---TRAIN---" && head -5 data/train.csv && echo "---SCENARIO---" && cat data/scenario.csv
+```
+
+## [3] tool
+
+total 20
+drwxr-xr-x 2 root root 4096 Dec 17 04:42 .
+drwxr-xr-x 1 root root 4096 Dec 17 04:42 ..
+-rw-r--r-- 1 root root  804 Dec 17 04:42 scenario.csv
+-rw-r--r-- 1 root root 6445 Dec 17 04:42 train.csv
+---TRAIN---
+quarter,gdp,unemployment,hpi,bbb_spread,sp500,djia,nasdaq,vix,cpi,default_rate
+1,119.6078,9.3006,,,,,482.5013,,125.0936,0.037574
+2,120.193,9.2327,,,,,472.2537,,124.6449,0.092997
+3,121.4081,8.9567,,,,,473.2188,,124.2013,0.044043
+4,122.696,7.7753,,,,,460.8373,,124.3421,0.0553
+---SCENARIO---
+quarter,gdp,unemployment,hpi,bbb_spread,sp500,djia,nasdaq,vix,cpi
+81,254.9245,4.264,304.5785,1.1336,4249.5134,3315.2177,8924.8129,20.0202,283.5362
+82,250.1431,4.7169,294.4782,1.4777,4001.9196,3228.4191,7920.9354,21.7443,280.6296
+83,245.4513,5.218,284.7128,1.8218,3843.7911,3160.2868,7029.9756,23.6169,277.7529
+84,240.8475,5.7723,275.2712,2.166,3626.5569,3069.3175,6239.2325,25.6508,274.9056
+85,236.3301,6.3854,266.1428,2.5101,3513.6282,3052.2929,5537.4334,27.8598,272.0875
+86,231.8975,7.0637,257.317,2.8542,3534.1022,2841.0291,4914.5738,30.2591,269.2984
+87,227.5479,7.814,248.7839,3.1983,3505.0011,2765.4737,4361.7745,32.865,266.5378
+88,223.28,8.644,240.5339,3.5425,3385.4376,2614.3972,3871.155,35.6953,263.8055
+89,219.0921,9.5622,232.5573,3.8866,3316.4024,2616.6436,3435.7212,38.7693,261.1012
+
+
+## [4] assistant
+
+**[reasoning]**
+
+> rt1.prd1.fcm+jeqs8lKlYAPj6Ir14j04cg86DU5wy2BsYKaUb1J0KxsXZ66ZbF/BS9ruqhuCkxiW74ZsG/gqG5mWmHlJB4T8
+
+**tool call: bash**
+
+```
+cat data/train.csv
+```
+
+## [5] tool
+
+quarter,gdp,unemployment,hpi,bbb_spread,sp500,djia,nasdaq,vix,cpi,default_rate
+1,119.6078,9.3006,,,,,482.5013,,125.0936,0.037574
+2,120.193,9.2327,,,,,472.2537,,124.6449,0.092997
+3,121.4081,8.9567,,,,,473.2188,,124.2013,0.044043
+4,122.696,7.7753,,,,,460.8373,,124.3421,0.0553
+5,124.3541,7.5383,,,,,488.6292,,123.595,0.027578
+6,125.4937,6.1933,,,,,468.9426,,123.3352,0.05634
+7,126.8252,5.8049,,,,,452.5544,,125.6511,0.05553
+8,125.6757,6.9903,,,,,439.4541,,126.3409,0.046841
+9,127.8999,7.2261,,,,,430.6951,,130.5078,0.024827
+10,130.368,6.5486,,2.312,,,475.6062,,133.1867,0.037517
+11,132.8822,4.7786,130.2162,2.2942,,,453.496,,134.3274,0.062589
+12,134.5581,4.5812,131.7227,2.0665,,,486.9473,,137.6586,0.046627
+13,136.5672,4.3997,131.6034,2.362,,,450.8673,,137.5078,0.091239
+14,137.341,4.685,130.3511,2.4073,,,454.6545,,137.2484,0.031165
+15,136.1427,5.1278,130.2293,2.1696,,,451.3413,18.7723,136.5711,0.03707
+16,138.6284,4.5457,134.3467,1.8625,,,483.0283,12.5571,137.2853,0.0288
+17,140.7996,4.3764,135.4868,1.5486,,,513.6946,11.7583,137.595,0.018319
+18,144.9464,3.7483,133.3157,1.2207,,,541.9742,10.4754,138.8976,0.011119
+19,147.0564,3.3086,131.2107,1.006,,,603.4066,11.16,137.3273,0.014964
+20,148.1185,3.4694,126.9878,1.0213,,,623.4161,11.7784,135.685,0.014131
+21,151.4481,3.3028,121.5787,0.8715,,,681.6251,11.5809,133.462,0.018416
+22,152.1047,3.495,117.4353,0.3203,,,806.4173,8.2986,132.9649,0.012228
+23,153.8001,3.6274,116.1,0.4931,,,853.8381,8.9819,132.8235,0.013846
+24,153.9876,3.7517,115.9586,0.5321,,,928.1901,11.8507,131.1635,0.023696
+25,154.5526,4.0713,116.1664,0.4988,,,978.6965,15.2632,131.1917,0.018347
+26,157.0382,3.9464,116.1157,1.0001,,,998.819,17.7833,131.2004,0.045869
+27,158.6411,4.5389,117.6327,1.3173,,,1047.8272,12.8578,132.7303,0.024714
+28,159.9937,4.6163,118.5903,1.2834,,,1084.7152,14.7849,133.886,0.036092
+29,161.9034,4.6914,123.1754,1.2059,,,1119.0811,13.8116,135.5326,0.024433
+30,165.5096,4.346,124.1144,1.2065,,,1213.1815,11.5023,136.7926,0.016682
+31,167.0866,4.6629,126.4426,1.1948,,,1148.1384,14.5542,136.8689,0.046189
+32,166.5634,5.4129,129.1026,1.6789,,,1037.7921,17.6274,136.1985,0.043076
+33,167.5554,5.5536,128.1281,2.3244,,,908.3697,17.4336,134.2093,0.057369
+34,169.2893,5.9276,126.666,1.5152,,,1037.1799,13.0809,134.4445,0.037088
+35,166.3733,9.6394,126.3619,1.9155,,,1168.4329,16.5452,135.7874,0.038266
+36,166.2555,9.0956,125.8734,2.084,836.6039,739.5885,1251.4714,17.5414,135.7958,0.037758
+37,168.3704,7.2243,126.3984,2.7307,848.0019,715.161,1195.367,23.4807,134.1227,0.058892
+38,170.0867,6.6221,131.3417,2.2234,872.9304,739.4868,1197.0359,20.0122,133.6816,0.050781
+39,167.9636,8.8753,135.9854,2.6529,872.6845,753.896,1139.6555,26.6102,133.7032,0.071622
+40,167.6911,9.9052,140.2522,2.7508,855.518,742.8941,1078.9033,24.8666,134.2583,0.072894
+41,168.9745,9.4238,140.0864,2.712,900.4669,773.2097,1141.1683,22.0541,134.84,0.026235
+42,166.8991,11.673,138.1911,3.0588,932.7273,813.5668,1198.032,20.6065,134.8119,0.054625
+43,164.7334,12.5618,137.3175,2.8787,1033.3631,888.6368,1417.9161,20.1198,133.7506,0.064243
+44,166.9713,8.4187,137.2613,2.4482,1068.1931,942.0016,1565.4256,13.9152,135.2957,0.019756
+45,173.9256,6.1321,141.5048,2.314,1119.2766,960.0645,1762.4559,15.1799,138.8501,0.009106
+46,178.6836,5.5679,147.5385,1.796,1291.5863,1046.2115,2285.1473,15.0057,141.3412,0.015412
+47,182.9681,4.937,153.3358,1.7482,1388.892,1098.8462,2528.098,17.1648,142.4644,0.022211
+48,184.986,4.8868,160.2524,1.3856,1474.7756,1212.9005,2919.5647,12.6241,147.7297,0.014179
+49,186.6069,5.7544,168.9881,1.5939,1571.4888,1284.5348,3215.2762,10.1573,154.7561,0.010261
+50,191.6634,4.1594,178.4272,1.2585,1680.6885,1341.3233,3417.1941,10.3424,162.2427,0.020359
+51,195.2381,3.8598,188.0234,1.213,1733.7503,1407.9351,3542.8402,13.9944,169.6304,0.039656
+52,198.3163,3.9236,199.6128,0.7181,1845.5999,1466.6731,3997.7278,11.1309,181.472,0.028414
+53,199.6704,3.6993,209.0114,1.1545,1894.5058,1477.4985,3913.2284,12.9265,188.3368,0.02501
+54,198.4603,4.433,224.9405,1.0449,1930.9005,1486.9073,3809.4539,15.4924,194.1782,0.024719
+55,199.7416,4.3229,234.6081,1.4299,1987.0664,1494.2907,3706.4364,18.493,200.1312,0.053085
+56,204.0999,3.6291,239.1966,1.2038,2054.5377,1464.8615,3628.7942,24.8824,202.1873,0.059271
+57,206.1558,3.9796,239.7324,1.8963,2023.9428,1391.7108,3284.5834,29.5086,201.0464,0.077258
+58,206.9068,3.4673,240.4495,2.1225,1998.7356,1353.705,3128.9372,35.3251,197.601,0.145322
+59,206.8347,4.0645,235.9195,2.0751,2082.8939,1434.3646,3258.3268,23.3796,195.9962,0.058915
+60,206.5126,3.681,238.3142,2.0098,2094.3955,1490.6647,3616.6486,26.2244,196.5019,0.100972
+61,207.3852,4.3224,246.6148,1.7756,2165.0443,1597.6613,3958.604,25.9555,197.961,0.068431
+62,207.059,4.8975,254.4304,1.4634,2441.5575,1671.45,4645.0035,24.176,198.4341,0.064225
+63,214.8589,3.6303,265.9934,1.2834,2686.2799,1799.7527,5157.3727,19.0692,202.7165,0.028387
+64,215.9076,4.2873,271.9043,1.6439,2610.7082,1841.1431,4919.6932,17.7776,206.2654,0.038945
+65,222.3623,3.5519,276.9476,1.0816,2662.9517,1922.2378,5071.3113,11.7828,212.2104,0.029186
+66,224.1151,3.3517,285.4797,1.112,2960.2467,2143.5432,5647.6927,10.7717,218.8284,0.024362
+67,222.6019,5.249,291.9194,1.5222,3050.7035,2229.7495,6196.5058,13.3476,223.3171,0.021795
+68,223.2708,5.4842,288.7938,1.8543,3185.1923,2228.4914,6405.2823,12.3628,222.3836,0.023798
+69,225.3725,5.7431,287.3614,1.9645,3317.0849,2231.248,6754.8689,10.0355,222.6215,0.010849
+70,232.6463,3.8717,297.1086,1.7422,3256.6737,2203.353,6363.2843,11.064,227.9872,0.020545
+71,234.307,4.3698,300.5358,1.5016,3513.1481,2282.9124,6930.3593,11.7085,233.9219,0.014456
+72,238.7118,3.7675,299.3715,1.6094,3407.4217,2277.9855,6893.9248,14.533,241.0494,0.026094
+73,240.7998,3.7157,302.5894,1.6293,3416.5354,2237.5723,6284.5785,16.61,244.7763,0.054382
+74,246.1025,3.8156,305.0026,1.005,3594.1015,2448.3957,7149.065,10.9357,252.761,0.02486
+75,245.125,4.6666,305.9337,1.0514,3657.5201,2592.7793,7374.0131,17.4838,258.3697,0.035776
+76,243.6538,5.0604,304.6696,1.3709,3518.4337,2592.2209,6931.0034,20.9375,264.0541,0.040193
+77,247.5055,4.8794,301.3192,1.799,3527.6258,2700.9601,6671.047,26.7114,266.5365,0.107943
+78,250.357,5.1204,305.46,1.4021,3765.8797,2893.1151,7758.3718,18.2188,273.6635,0.040246
+79,257.0932,4.2763,308.374,0.8228,4258.6582,3092.235,9785.5672,16.0651,280.1371,0.056475
+80,259.7973,3.8546,315.0253,0.7894,4388.7499,3233.3078,10055.9192,18.4328,286.4728,0.031982
+
+
+## [6] assistant
+
+**[reasoning]**
+
+> rt1.prd1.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
+
+Let me analyze the data: distributions, missingness, and correlations with transformations.
+
+**tool call: bash**
+
+```
+mkdir -p work && cat > work/explore.py << 'EOF'
+import pandas as pd, numpy as np
+tr = pd.read_csv('data/train.csv')
+sc = pd.read_csv('data/scenario.csv')
+print("train shape", tr.shape)
+print(tr.isna().sum())
+print("\ndefault_rate describe:\n", tr.default_rate.describe())
+print("min/max", tr.default_rate.min(), tr.default_rate.max())
+# first non-missing index per column
+for c in tr.columns:
+    if c in ('quarter','default_rate'): continue
+    s = tr[c].dropna()
+    print(f"{c:12s} first={s.index[0]+1:3d} n={len(s):3d} min={s.min():10.4f} max={s.max():10.4f} | scen min={sc[c].min():10.4f} max={sc[c].max():10.4f}")
+EOF
+python work/explore.py
+```
+
+## [7] tool
+
+train shape (80, 11)
+quarter          0
+gdp              0
+unemployment     0
+hpi             10
+bbb_spread       9
+sp500           35
+djia            35
+nasdaq           0
+vix             14
+cpi              0
+default_rate     0
+dtype: int64
+
+default_rate describe:
+ count    80.000000
+mean      0.040185
+std       0.025036
+min       0.009106
+25%       0.023325
+50%       0.036581
+75%       0.054794
+max       0.145322
+Name: default_rate, dtype: float64
+min/max 0.009106 0.145322
+gdp          first=  1 n= 80 min=  119.6078 max=  259.7973 | scen min=  219.0921 max=  254.9245
+unemployment first=  1 n= 80 min=    3.3028 max=   12.5618 | scen min=    4.2640 max=    9.5622
+hpi          first= 11 n= 70 min=  115.9586 max=  315.0253 | scen min=  232.5573 max=  304.5785
+bbb_spread   first= 10 n= 71 min=    0.3203 max=    3.0588 | scen min=    1.1336 max=    3.8866
+sp500        first= 36 n= 45 min=  836.6039 max= 4388.7499 | scen min= 3316.4024 max= 4249.5134
+djia         first= 36 n= 45 min=  715.1610 max= 3233.3078 | scen min= 2614.3972 max= 3315.2177
+nasdaq       first=  1 n= 80 min=  430.6951 max=10055.9192 | scen min= 3435.7212 max= 8924.8129
+vix          first= 15 n= 66 min=    8.2986 max=   35.3251 | scen min=   20.0202 max=   38.7693
+cpi          first=  1 n= 80 min=  123.3352 max=  286.4728 | scen min=  261.1012 max=  283.5362
+
+
+## [8] assistant
+
+**[reasoning]**
+
+> rt1.prd1.RfdXMvWQ4g8fXI+gNrdQBsInoEg/QAtUKUF7FA/YstjTjZI11/SU0z2Ymw3Ir+WNWEZcbpYb4lcrlrkKqRdNzOqiB/XFpTlH0gtdm9Mcbf31W0TY3Jxilk0bum43NhQzbiPTafQlLXGayqVaiHl1LtDbTzy0w5it4wvZENBhclLFlfnuYdmqxbQNPmPjR6YubgWtTPO03KkWripRqzx67R0RyP7bi2FMhI2Ktik2JQzPpdHKbCrZwdLbTpJU9DW8OeBLf9AS+m/Qp9fLt1a8dQP8SrmcVCsNbabHKo49Foif5mvRnPXx7cVlKLZt6bN0/MFq0Lsz9jeKaiAosuGkJ5fEo8gqNUXRH/ajBeBfJ4vleROnMxxk+JTJS1oxKYdPMx3v7eVmKzziKZ/m8GqcwsAMJAvsP/7E2FvES6KmbQkSxDPCH9MTpvGVw6Q2v6flNS0Rdqjsw7IcU9np4240CiclNeHXbyVUyf7/dhRIw/bNK43OpTnZxHC9LKTmYJAhowISg8+UBPsX4wbQsHdeW/0d1xbUBF5BrpsDRvIf9vksO1RkwN2+9tMzS7AKK0LS9eL+qL0bMf+GBzOThIUpF2uksIyxG3kTgNj2yLPd1jXAfGhIk1GM0fBo6fRuQ6wUPMKQTtKFc8F7UdoITsTjZfEBUBEbCf5p9SLWPOHdqrd/SAbM1fnzJv8/IOCUe5oeiRCX88C9xaAGwxO1/9Alcalo+OqwGhT3+ZiUNfj8pMIcioG8sri6o1Uy+pK+WOEcAmEskWXr5z5gFxPWGI84LKlEt20M2MhCctLjCJ5Wag3MPJqrWFpynfL/zZZZuI4l7qU3qRYodhinsnDj+b+/7MCO9tgXsuDEmtaSWuDX4Dm6bVXEvGLKdInXok7dPUZszqW9Gk7fvvvIETGGR/ApJ7+oYHVyPIeCrsp8IERkBit9R4z3ziKbBeHvNkfLsLs48wgaaLyPqK2KKIu2NE0OFC5VOIPJGdJ3I8ypRmNORWj2uZOD1uHEsKb6Ar013zzalnGzhpFblQRSDSxJNdrWJXPZx7uC1AWaRQOdnReZndW7iIuS+MDKeQU2my/JZOBvC+hL
+
+**tool call: bash**
+
+```
+cat > work/explore2.py << 'EOF'
+import pandas as pd, numpy as np
+tr = pd.read_csv('data/train.csv')
+y = tr.default_rate
+cols=['gdp','unemployment','hpi','bbb_spread','sp500','djia','nasdaq','vix','cpi']
+print("=== level corr (pairwise complete) ===")
+for c in cols:
+    m=tr[c].notna()
+    print(f"{c:12s} {np.corrcoef(tr.loc[m,c],y[m])[0,1]: .3f}")
+print("\n=== log corr ===")
+for c in cols:
+    m=tr[c].notna()
+    print(f"{c:12s} {np.corrcoef(np.log(tr.loc[m,c]),y[m])[0,1]: .3f}")
+print("\n=== diff corr ===")
+for c in cols:
+    d=tr[c].diff(); m=d.notna()
+    print(f"{c:12s} {np.corrcoef(d[m],y[m])[0,1]: .3f}")
+print("\n=== log-diff corr ===")
+for c in cols:
+    d=np.log(tr[c]).diff(); m=d.notna()
+    print(f"{c:12s} {np.corrcoef(d[m],y[m])[0,1]: .3f}")
+print("\n=== y autocorr ===")
+for lag in [1,2,4]:
+    print(lag, np.corrcoef(y[:-lag],y[lag:])[0,1])
+print("\n=== y vs lagged y ===")
+# 4-qtr rolling mean of y
+print("rolling4:", np.corrcoef(y.rolling(4).mean().dropna(), y[3:])[0,1])
+EOF
+python work/explore2.py
+```
+
+## [9] tool
+
+=== level corr (pairwise complete) ===
+gdp           0.037
+unemployment  0.173
+hpi           0.148
+bbb_spread    0.429
+sp500        -0.079
+djia         -0.091
+nasdaq       -0.014
+vix           0.884
+cpi           0.096
+
+=== log corr ===
+gdp           0.023
+unemployment  0.157
+hpi           0.167
+bbb_spread    0.414
+sp500        -0.073
+djia         -0.105
+nasdaq       -0.004
+vix           0.839
+cpi           0.095
+
+=== diff corr ===
+gdp          -0.252
+unemployment  0.085
+hpi          -0.090
+bbb_spread    0.312
+sp500        -0.223
+djia         -0.214
+nasdaq       -0.167
+vix           0.327
+cpi          -0.306
+
+=== log-diff corr ===
+gdp          -0.287
+unemployment  0.033
+hpi          -0.063
+bbb_spread    0.245
+sp500        -0.324
+djia         -0.303
+nasdaq       -0.405
+vix           0.273
+cpi          -0.328
+
+=== y autocorr ===
+1 0.4472591394718321
+2 0.4779198688751618
+4 0.22058269171109365
+
+=== y vs lagged y ===
+rolling4: 0.7231451078005174
+
+
+## [10] assistant
+
+**[reasoning]**
+
+> rt1.prd1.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
+
+**tool call: bash**
+
+```
+cat > work/explore3.py << 'EOF'
+import pandas as pd, numpy as np
+tr = pd.read_csv('data/train.csv')
+sub=tr[['quarter','vix','bbb_spread','unemployment','hpi','sp500','nasdaq','default_rate']].dropna(subset=['vix']).sort_values('vix')
+pd.set_option('display.width',200)
+print(sub.to_string(index=False))
+EOF
+python work/explore3.py
+```
+
+## [11] tool
+
+ quarter     vix  bbb_spread  unemployment      hpi     sp500     nasdaq  default_rate
+      22  8.2986      0.3203        3.4950 117.4353       NaN   806.4173      0.012228
+      23  8.9819      0.4931        3.6274 116.1000       NaN   853.8381      0.013846
+      69 10.0355      1.9645        5.7431 287.3614 3317.0849  6754.8689      0.010849
+      49 10.1573      1.5939        5.7544 168.9881 1571.4888  3215.2762      0.010261
+      50 10.3424      1.2585        4.1594 178.4272 1680.6885  3417.1941      0.020359
+      18 10.4754      1.2207        3.7483 133.3157       NaN   541.9742      0.011119
+      66 10.7717      1.1120        3.3517 285.4797 2960.2467  5647.6927      0.024362
+      74 10.9357      1.0050        3.8156 305.0026 3594.1015  7149.0650      0.024860
+      70 11.0640      1.7422        3.8717 297.1086 3256.6737  6363.2843      0.020545
+      52 11.1309      0.7181        3.9236 199.6128 1845.5999  3997.7278      0.028414
+      19 11.1600      1.0060        3.3086 131.2107       NaN   603.4066      0.014964
+      30 11.5023      1.2065        4.3460 124.1144       NaN  1213.1815      0.016682
+      21 11.5809      0.8715        3.3028 121.5787       NaN   681.6251      0.018416
+      71 11.7085      1.5016        4.3698 300.5358 3513.1481  6930.3593      0.014456
+      17 11.7583      1.5486        4.3764 135.4868       NaN   513.6946      0.018319
+      20 11.7784      1.0213        3.4694 126.9878       NaN   623.4161      0.014131
+      65 11.7828      1.0816        3.5519 276.9476 2662.9517  5071.3113      0.029186
+      24 11.8507      0.5321        3.7517 115.9586       NaN   928.1901      0.023696
+      68 12.3628      1.8543        5.4842 288.7938 3185.1923  6405.2823      0.023798
+      16 12.5571      1.8625        4.5457 134.3467       NaN   483.0283      0.028800
+      48 12.6241      1.3856        4.8868 160.2524 1474.7756  2919.5647      0.014179
+      27 12.8578      1.3173        4.5389 117.6327       NaN  1047.8272      0.024714
+      53 12.9265      1.1545        3.6993 209.0114 1894.5058  3913.2284      0.025010
+      34 13.0809      1.5152        5.9276 126.6660       NaN  1037.1799      0.037088
+      67 13.3476      1.5222        5.2490 291.9194 3050.7035  6196.5058      0.021795
+      29 13.8116      1.2059        4.6914 123.1754       NaN  1119.0811      0.024433
+      44 13.9152      2.4482        8.4187 137.2613 1068.1931  1565.4256      0.019756
+      51 13.9944      1.2130        3.8598 188.0234 1733.7503  3542.8402      0.039656
+      72 14.5330      1.6094        3.7675 299.3715 3407.4217  6893.9248      0.026094
+      31 14.5542      1.1948        4.6629 126.4426       NaN  1148.1384      0.046189
+      28 14.7849      1.2834        4.6163 118.5903       NaN  1084.7152      0.036092
+      46 15.0057      1.7960        5.5679 147.5385 1291.5863  2285.1473      0.015412
+      45 15.1799      2.3140        6.1321 141.5048 1119.2766  1762.4559      0.009106
+      25 15.2632      0.4988        4.0713 116.1664       NaN   978.6965      0.018347
+      54 15.4924      1.0449        4.4330 224.9405 1930.9005  3809.4539      0.024719
+      79 16.0651      0.8228        4.2763 308.3740 4258.6582  9785.5672      0.056475
+      35 16.5452      1.9155        9.6394 126.3619       NaN  1168.4329      0.038266
+      73 16.6100      1.6293        3.7157 302.5894 3416.5354  6284.5785      0.054382
+      47 17.1648      1.7482        4.9370 153.3358 1388.8920  2528.0980      0.022211
+      33 17.4336      2.3244        5.5536 128.1281       NaN   908.3697      0.057369
+      75 17.4838      1.0514        4.6666 305.9337 3657.5201  7374.0131      0.035776
+      36 17.5414      2.0840        9.0956 125.8734  836.6039  1251.4714      0.037758
+      32 17.6274      1.6789        5.4129 129.1026       NaN  1037.7921      0.043076
+      64 17.7776      1.6439        4.2873 271.9043 2610.7082  4919.6932      0.038945
+      26 17.7833      1.0001        3.9464 116.1157       NaN   998.8190      0.045869
+      78 18.2188      1.4021        5.1204 305.4600 3765.8797  7758.3718      0.040246
+      80 18.4328      0.7894        3.8546 315.0253 4388.7499 10055.9192      0.031982
+      55 18.4930      1.4299        4.3229 234.6081 1987.0664  3706.4364      0.053085
+      15 18.7723      2.1696        5.1278 130.2293       NaN   451.3413      0.037070
+      63 19.0692      1.2834        3.6303 265.9934 2686.2799  5157.3727      0.028387
+      38 20.0122      2.2234        6.6221 131.3417  872.9304  1197.0359      0.050781
+      43 20.1198      2.8787       12.5618 137.3175 1033.3631  1417.9161      0.064243
+      42 20.6065      3.0588       11.6730 138.1911  932.7273  1198.0320      0.054625
+      76 20.9375      1.3709        5.0604 304.6696 3518.4337  6931.0034      0.040193
+      41 22.0541      2.7120        9.4238 140.0864  900.4669  1141.1683      0.026235
+      59 23.3796      2.0751        4.0645 235.9195 2082.8939  3258.3268      0.058915
+      37 23.4807      2.7307        7.2243 126.3984  848.0019  1195.3670      0.058892
+      62 24.1760      1.4634        4.8975 254.4304 2441.5575  4645.0035      0.064225
+      40 24.8666      2.7508        9.9052 140.2522  855.5180  1078.9033      0.072894
+      56 24.8824      1.2038        3.6291 239.1966 2054.5377  3628.7942      0.059271
+      61 25.9555      1.7756        4.3224 246.6148 2165.0443  3958.6040      0.068431
+      60 26.2244      2.0098        3.6810 238.3142 2094.3955  3616.6486      0.100972
+      39 26.6102      2.6529        8.8753 135.9854  872.6845  1139.6555      0.071622
+      77 26.7114      1.7990        4.8794 301.3192 3527.6258  6671.0470      0.107943
+      57 29.5086      1.8963        3.9796 239.7324 2023.9428  3284.5834      0.077258
+      58 35.3251      2.1225        3.4673 240.4495 1998.7356  3128.9372      0.145322
+
+
+## [12] assistant
+
+**[reasoning]**
+
+> rt1.prd1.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
+
+**tool call: bash**
+
+```
+cat > work/search.py << 'EOF'
+import pandas as pd, numpy as np, itertools, warnings
+from sklearn.linear_model import LinearRegression
+warnings.filterwarnings('ignore')
+tr = pd.read_csv('data/train.csv')
+y = tr.default_rate.values
+n=len(tr)
+
+# build many transformed features
+feats={}
+for c in ['gdp','unemployment','hpi','bbb_spread','sp500','djia','nasdaq','vix','cpi']:
+    s=tr[c]
+    feats[c+'_lvl']=s
+    feats[c+'_log']=np.log(s)
+    feats[c+'_d']=s.diff()
+    feats[c+'_ld']=np.log(s).diff()
+    feats[c+'_yoy']=s.diff(4)
+    feats[c+'_lyoy']=np.log(s).diff(4)
+    feats[c+'_ma8']=s-s.rolling(8,min_periods=4).mean()
+    feats[c+'_z']=(s-s.rolling(12,min_periods=6).mean())/s.rolling(12,min_periods=6).std()
+F=pd.DataFrame(feats)
+
+targets={'y':y,'logy':np.log(y),'logit':np.log(y/(1-y))}
+
+# complete-case on q36-80 for all features (sp500 present)
+mask_all = F.notna().all(axis=1)
+print("complete rows all feats:", mask_all.sum(), "range", tr.quarter[mask_all].min(), tr.quarter[mask_all].max())
+
+# For each target and each feature, best single-feature correlation on rows where feature present
+for tname,tv in targets.items():
+    rows=[]
+    for f in F.columns:
+        m=F[f].notna()
+        if m.sum()<20: continue
+        r=np.corrcoef(F.loc[m,f],tv[m])[0,1]
+        rows.append((abs(r),r,f,int(m.sum())))
+    rows.sort(reverse=True)
+    print(f"\n=== target {tname}: top single features ===")
+    for a,r,f,mm in rows[:12]:
+        print(f"  {f:20s} r={r: .3f} n={mm}")
+EOF
+python work/search.py
+```
+
+## [13] tool
+
+complete rows all feats: 40 range 41 80
+
+=== target y: top single features ===
+  vix_lvl              r= 0.884 n=66
+  vix_log              r= 0.839 n=66
+  vix_ma8              r= 0.694 n=63
+  vix_z                r= 0.693 n=61
+  sp500_lyoy           r=-0.609 n=41
+  vix_yoy              r= 0.589 n=62
+  bbb_spread_z         r= 0.584 n=66
+  bbb_spread_ma8       r= 0.564 n=68
+  vix_lyoy             r= 0.554 n=62
+  nasdaq_z             r=-0.548 n=75
+  bbb_spread_yoy       r= 0.547 n=67
+  djia_lyoy            r=-0.546 n=41
+
+=== target logy: top single features ===
+  vix_log              r= 0.849 n=66
+  vix_lvl              r= 0.844 n=66
+  vix_z                r= 0.745 n=61
+  sp500_lyoy           r=-0.666 n=41
+  vix_ma8              r= 0.660 n=63
+  nasdaq_lyoy          r=-0.604 n=76
+  bbb_spread_ma8       r= 0.599 n=68
+  bbb_spread_z         r= 0.599 n=66
+  nasdaq_z             r=-0.585 n=75
+  vix_lyoy             r= 0.573 n=62
+  bbb_spread_yoy       r= 0.573 n=67
+  vix_yoy              r= 0.556 n=62
+
+=== target logit: top single features ===
+  vix_log              r= 0.852 n=66
+  vix_lvl              r= 0.848 n=66
+  vix_z                r= 0.745 n=61
+  sp500_lyoy           r=-0.666 n=41
+  vix_ma8              r= 0.664 n=63
+  nasdaq_lyoy          r=-0.603 n=76
+  bbb_spread_z         r= 0.600 n=66
+  bbb_spread_ma8       r= 0.599 n=68
+  nasdaq_z             r=-0.585 n=75
+  vix_lyoy             r= 0.574 n=62
+  bbb_spread_yoy       r= 0.573 n=67
+  vix_yoy              r= 0.560 n=62
+
+
+## [14] assistant
+
+**[reasoning]**
+
+> rt1.prd1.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
+
+**tool call: bash**
+
+```
+cat > work/lags.py << 'EOF'
+import pandas as pd, numpy as np
+tr = pd.read_csv('data/train.csv'); y=tr.default_rate
+print("cross-corr of y_t with feature at lag k (feature_{t-k})")
+for c in ['vix','bbb_spread','unemployment','hpi','sp500','nasdaq','gdp']:
+    s=tr[c]
+    row=[]
+    for k in range(0,6):
+        f=s.shift(k)   # feature from k quarters earlier
+        m=f.notna()&y.notna()
+        row.append(np.corrcoef(f[m],y[m])[0,1])
+    print(f"{c:12s} "+" ".join(f"L{k}:{r: .2f}" for k,r in enumerate(row)))
+print("\nlog-yoy transforms")
+for c in ['sp500','nasdaq','hpi','gdp']:
+    s=np.log(tr[c]).diff(4)
+    row=[]
+    for k in range(0,6):
+        f=s.shift(k); m=f.notna()&y.notna()
+        row.append(np.corrcoef(f[m],y[m])[0,1])
+    print(f"{c:12s} "+" ".join(f"L{k}:{r: .2f}" for k,r in enumerate(row)))
+EOF
+python work/lags.py
+```
+
+## [15] tool
+
+cross-corr of y_t with feature at lag k (feature_{t-k})
+vix          L0: 0.88 L1: 0.67 L2: 0.54 L3: 0.31 L4: 0.19 L5:-0.04
+bbb_spread   L0: 0.43 L1: 0.26 L2: 0.10 L3:-0.01 L4:-0.15 L5:-0.23
+unemployment L0: 0.17 L1: 0.13 L2: 0.02 L3: 0.03 L4:-0.02 L5:-0.10
+hpi          L0: 0.15 L1: 0.17 L2: 0.18 L3: 0.21 L4: 0.20 L5: 0.19
+sp500        L0:-0.08 L1:-0.06 L2:-0.01 L3: 0.02 L4: 0.08 L5: 0.14
+nasdaq       L0:-0.01 L1: 0.01 L2: 0.07 L3: 0.10 L4: 0.13 L5: 0.16
+gdp          L0: 0.04 L1: 0.05 L2: 0.11 L3: 0.12 L4: 0.14 L5: 0.15
+
+log-yoy transforms
+sp500        L0:-0.61 L1:-0.58 L2:-0.49 L3:-0.36 L4:-0.23 L5:-0.07
+nasdaq       L0:-0.54 L1:-0.52 L2:-0.47 L3:-0.37 L4:-0.33 L5:-0.18
+hpi          L0: 0.05 L1: 0.15 L2: 0.22 L3: 0.29 L4: 0.34 L5: 0.36
+gdp          L0:-0.33 L1:-0.29 L2:-0.20 L3:-0.13 L4:-0.04 L5: 0.10
+
+
+## [16] assistant
+
+**[reasoning]**
+
+> rt1.prd1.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
+
+**tool call: bash**
+
+```
+cat > work/multivar.py << 'EOF'
+import pandas as pd, numpy as np, itertools, warnings
+from sklearn.linear_model import LinearRegression, LassoCV, ElasticNetCV
+from sklearn.model_selection import TimeSeriesSplit
+from sklearn.preprocessing import StandardScaler
+warnings.filterwarnings('ignore')
+tr = pd.read_csv('data/train.csv'); y=tr.default_rate.values; n=len(tr)
+
+pool={}
+for c in ['gdp','unemployment','hpi','bbb_spread','nasdaq','vix','cpi']:
+    s=tr[c]
+    pool[c+'_lvl']=s.values
+    pool[c+'_log']=np.log(s).values
+    pool[c+'_lyoy']=np.log(s).diff(4).values
+    pool[c+'_ld']=np.log(s).diff().values
+    pool[c+'_ma8']=(s-s.rolling(8,min_periods=4).mean()).values
+    pool[c+'_z']=((s-s.rolling(12,min_periods=6).mean())/s.rolling(12,min_periods=6).std()).values
+P=pd.DataFrame(pool)
+names=list(P.columns)
+ylogit=np.log(y/(1-y)); ylog=np.log(y)
+
+def fit_bic(cols,target):
+    X=P[cols].values; m=~(np.isnan(X).any(1)|np.isnan(target))
+    X=X[m]; t=target[m]
+    X=np.column_stack([np.ones(len(X)),X])
+    beta,_,_,_=np.linalg.lstsq(X,t,rcond=None)
+    resid=t-X@beta; rss=(resid**2).sum(); k=X.shape[1]
+    bic=n*np.log(rss/len(t))+k*np.log(len(t))
+    r2=1-rss/((t-t.mean())**2).sum()
+    return bic,r2,len(t),beta
+# forward selection
+for target,name in [(ylogit,'logit'),(ylog,'log')]:
+    sel=[]; best=None
+    remaining=names[:]
+    for step in range(6):
+        cands=[]
+        for c in remaining:
+            b,r2,m,beta=fit_bic(sel+[c],target)
+            cands.append((b,c,r2))
+        cands.sort()
+        b,c,r2=cands[0]
+        if best is not None and b>=best:
+            break
+        best=b; sel.append(c); remaining.remove(c)
+        print(f"[{name}] step{step+1}: add {c:20s} BIC={b:8.2f} R2={r2:.3f}")
+    bb,r2,m,beta=fit_bic(sel,target)
+    print(f"  -> final {sel} R2={r2:.3f} n={m}")
+    print("  coefs:", dict(zip(['const']+sel,np.round(beta,4))))
+    print()
+EOF
+python work/multivar.py
+```
+
+## [17] tool
+
+[logit] step1: add vix_log              BIC= -166.10 R2=0.725
+[logit] step2: add nasdaq_lyoy          BIC= -179.46 R2=0.779
+[logit] step3: add bbb_spread_lvl       BIC= -180.26 R2=0.793
+[logit] step4: add gdp_z                BIC= -183.44 R2=0.811
+[logit] step5: add gdp_ma8              BIC= -188.74 R2=0.832
+[logit] step6: add bbb_spread_z         BIC= -190.82 R2=0.845
+  -> final ['vix_log', 'nasdaq_lyoy', 'bbb_spread_lvl', 'gdp_z', 'gdp_ma8', 'bbb_spread_z'] R2=0.845 n=66
+  coefs: {'const': np.float64(-7.1901), 'vix_log': np.float64(1.5821), 'nasdaq_lyoy': np.float64(-0.6484), 'bbb_spread_lvl': np.float64(-0.2337), 'gdp_z': np.float64(-0.3186), 'gdp_ma8': np.float64(0.0528), 'bbb_spread_z': np.float64(0.1)}
+
+[log] step1: add vix_log              BIC= -171.44 R2=0.722
+[log] step2: add nasdaq_lyoy          BIC= -184.83 R2=0.777
+[log] step3: add bbb_spread_lvl       BIC= -185.64 R2=0.790
+[log] step4: add gdp_z                BIC= -189.06 R2=0.809
+[log] step5: add gdp_ma8              BIC= -194.28 R2=0.830
+[log] step6: add bbb_spread_z         BIC= -196.25 R2=0.843
+  -> final ['vix_log', 'nasdaq_lyoy', 'bbb_spread_lvl', 'gdp_z', 'gdp_ma8', 'bbb_spread_z'] R2=0.843 n=66
+  coefs: {'const': np.float64(-7.0608), 'vix_log': np.float64(1.5161), 'nasdaq_lyoy': np.float64(-0.6288), 'bbb_spread_lvl': np.float64(-0.2273), 'gdp_z': np.float64(-0.3094), 'gdp_ma8': np.float64(0.0507), 'bbb_spread_z': np.float64(0.0958)}
+
+
+
+## [18] assistant
+
+**[reasoning]**
+
+> rt1.prd1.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
+
+**tool call: bash**
+
+```
+cat > work/resid.py << 'EOF'
+import pandas as pd, numpy as np
+tr = pd.read_csv('data/train.csv'); y=tr.default_rate.values
+P=pd.DataFrame({
+ 'vix_log':np.log(tr.vix),
+ 'nasdaq_lyoy':np.log(tr.nasdaq).diff(4),
+ 'bbb':tr.bbb_spread,
+ 'unemp':tr.unemployment,
+ 'gdp_lyoy':np.log(tr.gdp).diff(4),
+ 'hpi_lyoy':np.log(tr.hpi).diff(4),
+ 'cpi_lyoy':np.log(tr.cpi).diff(4),
+ 'sp500_lyoy':np.log(tr.sp500).diff(4),
+})
+t=np.log(y/(1-y))
+out=tr[['quarter','default_rate']].copy()
+X=P[['vix_log','nasdaq_lyoy']].values; m=~np.isnan(X).any(1)&~np.isnan(t)
+X1=np.column_stack([np.ones(m.sum()),X[m]])
+beta=np.linalg.lstsq(X1,t[m],rcond=None)[0]
+resid=np.full(len(tr),np.nan); resid[m]=t[m]-X1@beta
+print("beta",beta, "resid std",np.nanstd(resid))
+out['fit']=1/(1+np.exp(-(np.column_stack([np.ones(len(tr)),P[['vix_log','nasdaq_lyoy']].fillna(0).values])@beta)))
+out=out.join(P)
+out['resid']=resid
+pd.set_option('display.width',250); pd.set_option('display.max_rows',100)
+print(out.round(3).to_string(index=False))
+EOF
+python work/resid.py
+```
+
+## [19] tool
+
+beta [-7.27004823  1.45136891 -0.84817908] resid std 0.3011334960981145
+ quarter  default_rate   fit  vix_log  nasdaq_lyoy   bbb  unemp  gdp_lyoy  hpi_lyoy  cpi_lyoy  sp500_lyoy  resid
+       1         0.038 0.001      NaN          NaN   NaN  9.301       NaN       NaN       NaN         NaN    NaN
+       2         0.093 0.001      NaN          NaN   NaN  9.233       NaN       NaN       NaN         NaN    NaN
+       3         0.044 0.001      NaN          NaN   NaN  8.957       NaN       NaN       NaN         NaN    NaN
+       4         0.055 0.001      NaN          NaN   NaN  7.775       NaN       NaN       NaN         NaN    NaN
+       5         0.028 0.001      NaN        0.013   NaN  7.538     0.039       NaN    -0.012         NaN    NaN
+       6         0.056 0.001      NaN       -0.007   NaN  6.193     0.043       NaN    -0.011         NaN    NaN
+       7         0.056 0.001      NaN       -0.045   NaN  5.805     0.044       NaN     0.012         NaN    NaN
+       8         0.047 0.001      NaN       -0.048   NaN  6.990     0.024       NaN     0.016         NaN    NaN
+       9         0.025 0.001      NaN       -0.126   NaN  7.226     0.028       NaN     0.054         NaN    NaN
+      10         0.038 0.001      NaN        0.014 2.312  6.549     0.038       NaN     0.077         NaN    NaN
+      11         0.063 0.001      NaN        0.002 2.294  4.779     0.047       NaN     0.067         NaN    NaN
+      12         0.047 0.001      NaN        0.103 2.066  4.581     0.068       NaN     0.086         NaN    NaN
+      13         0.091 0.001      NaN        0.046 2.362  4.400     0.066       NaN     0.052         NaN    NaN
+      14         0.031 0.001      NaN       -0.045 2.407  4.685     0.052       NaN     0.030         NaN    NaN
+      15         0.037 0.047    2.932       -0.005 2.170  5.128     0.024     0.000     0.017         NaN -0.247
+      16         0.029 0.027    2.530       -0.008 1.862  4.546     0.030     0.020    -0.003         NaN  0.073
+      17         0.018 0.022    2.465        0.130 1.549  4.376     0.031     0.029     0.001         NaN -0.178
+      18         0.011 0.018    2.349        0.176 1.221  3.748     0.054     0.022     0.012         NaN -0.478
+      19         0.015 0.018    2.412        0.290 1.006  3.309     0.077     0.008     0.006         NaN -0.172
+      20         0.014 0.020    2.466        0.255 1.021  3.469     0.066    -0.056    -0.012         NaN -0.338
+      21         0.018 0.019    2.449        0.283 0.872  3.303     0.073    -0.108    -0.030         NaN -0.021
+      22         0.012 0.011    2.116        0.397 0.320  3.495     0.048    -0.127    -0.044         NaN  0.144
+      23         0.014 0.012    2.195        0.347 0.493  3.627     0.045    -0.122    -0.033         NaN  0.113
+      24         0.024 0.018    2.472        0.398 0.532  3.752     0.039    -0.091    -0.034         NaN  0.301
+      25         0.018 0.026    2.725        0.362 0.499  4.071     0.020    -0.046    -0.017         NaN -0.359
+      26         0.046 0.036    2.878        0.214 1.000  3.946     0.032    -0.011    -0.013         NaN  0.239
+      27         0.025 0.023    2.554        0.205 1.317  4.539     0.031     0.013    -0.001         NaN  0.062
+      28         0.036 0.030    2.694        0.156 1.283  4.616     0.038     0.022     0.021         NaN  0.208
+      29         0.024 0.027    2.626        0.134 1.206  4.691     0.046     0.059     0.033         NaN -0.114
+      30         0.017 0.020    2.443        0.194 1.206  4.346     0.053     0.067     0.042         NaN -0.187
+      31         0.046 0.030    2.678        0.091 1.195  4.663     0.052     0.072     0.031         NaN  0.433
+      32         0.043 0.044    2.869       -0.044 1.679  5.413     0.040     0.085     0.017         NaN -0.033
+      33         0.057 0.050    2.858       -0.209 2.324  5.554     0.034     0.039    -0.010         NaN  0.145
+      34         0.037 0.032    2.571       -0.157 1.515  5.928     0.023     0.020    -0.017         NaN  0.149
+      35         0.038 0.039    2.806        0.018 1.916  9.639    -0.004    -0.001    -0.008         NaN -0.012
+      36         0.038 0.037    2.865        0.187 2.084  9.096    -0.002    -0.025    -0.003         NaN  0.033
+      37         0.059 0.051    3.156        0.275 2.731  7.224     0.005    -0.014    -0.001         NaN  0.151
+      38         0.051 0.046    2.996        0.143 2.223  6.622     0.005     0.036    -0.006         NaN  0.115
+      39         0.072 0.077    3.281       -0.025 2.653  8.875     0.010     0.073    -0.015         NaN -0.076
+      40         0.073 0.077    3.214       -0.148 2.751  9.905     0.009     0.108    -0.011       0.022 -0.063
+      41         0.026 0.061    3.093       -0.046 2.712  9.424     0.004     0.103     0.005       0.060 -0.873
+      42         0.055 0.053    3.026        0.001 3.059 11.673    -0.019     0.051     0.008       0.066  0.028
+      43         0.064 0.043    3.002        0.218 2.879 12.562    -0.019     0.010     0.000       0.169  0.420
+      44         0.020 0.023    2.633        0.372 2.448  8.419    -0.004    -0.022     0.008       0.222 -0.140
+      45         0.009 0.024    2.720        0.435 2.314  6.132     0.029     0.010     0.029       0.218 -0.999
+      46         0.015 0.020    2.708        0.646 1.796  5.568     0.068     0.065     0.047       0.326 -0.270
+      47         0.022 0.026    2.843        0.578 1.748  4.937     0.105     0.110     0.063       0.296 -0.150
+      48         0.014 0.016    2.536        0.623 1.386  4.887     0.102     0.155     0.088       0.323 -0.123
+      49         0.010 0.012    2.318        0.601 1.594  5.754     0.070     0.177     0.108       0.339 -0.154
+      50         0.020 0.014    2.336        0.402 1.258  4.159     0.070     0.190     0.138       0.263  0.347
+      51         0.040 0.024    2.639        0.337 1.213  3.860     0.065     0.204     0.175       0.222  0.540
+      52         0.028 0.017    2.410        0.314 0.718  3.924     0.070     0.220     0.206       0.224  0.507
+      53         0.025 0.024    2.559        0.196 1.154  3.699     0.068     0.213     0.196       0.187  0.059
+      54         0.025 0.033    2.740        0.109 1.045  4.433     0.035     0.232     0.180       0.139 -0.290
+      55         0.053 0.044    2.917        0.045 1.430  4.323     0.023     0.221     0.165       0.136  0.193
+      56         0.059 0.074    3.214       -0.097 1.204  3.629     0.029     0.181     0.108       0.107 -0.242
+      57         0.077 0.099    3.385       -0.175 1.896  3.980     0.032     0.137     0.065       0.066 -0.271
+      58         0.145 0.127    3.565       -0.197 2.122  3.467     0.042     0.067     0.017       0.035  0.158
+      59         0.059 0.070    3.152       -0.129 2.075  4.064     0.035     0.006    -0.021       0.047 -0.185
+      60         0.101 0.074    3.267       -0.003 2.010  3.681     0.012    -0.004    -0.029       0.019  0.340
+      61         0.068 0.063    3.256        0.187 1.776  4.322     0.006     0.028    -0.015       0.067  0.091
+      62         0.064 0.048    3.185        0.395 1.463  4.898     0.001     0.057     0.004       0.200  0.303
+      63         0.028 0.033    2.948        0.459 1.283  3.630     0.038     0.120     0.034       0.254 -0.152
+      64         0.039 0.034    2.878        0.308 1.644  4.287     0.044     0.132     0.048       0.220  0.148
+      65         0.029 0.020    2.467        0.248 1.082  3.552     0.070     0.116     0.070       0.207  0.396
+      66         0.024 0.018    2.377        0.195 1.112  3.352     0.079     0.115     0.098       0.193  0.296
+      67         0.022 0.025    2.591        0.184 1.522  5.249     0.035     0.093     0.097       0.127 -0.139
+      68         0.024 0.021    2.515        0.264 1.854  5.484     0.034     0.060     0.075       0.199  0.130
+      69         0.011 0.015    2.306        0.287 1.964  5.743     0.013     0.037     0.048       0.220 -0.347
+      70         0.021 0.020    2.404        0.119 1.742  3.872     0.037     0.040     0.041       0.095  0.018
+      71         0.014 0.022    2.460        0.112 1.502  4.370     0.051     0.029     0.046       0.141 -0.428
+      72         0.026 0.031    2.676        0.074 1.609  3.768     0.067     0.036     0.081       0.067 -0.172
+      73         0.054 0.042    2.810       -0.072 1.629  3.716     0.066     0.052     0.095       0.030  0.275
+      74         0.025 0.020    2.392        0.116 1.005  3.816     0.056     0.026     0.103       0.099  0.228
+      75         0.036 0.040    2.861        0.062 1.051  4.667     0.045     0.018     0.099       0.040 -0.124
+      76         0.040 0.054    3.042        0.005 1.371  5.060     0.020     0.018     0.091       0.032 -0.313
+      77         0.108 0.072    3.285        0.060 1.799  4.879     0.027    -0.004     0.085       0.032  0.441
+      78         0.040 0.042    2.902        0.082 1.402  5.120     0.017     0.001     0.079       0.047 -0.045
+      79         0.056 0.030    2.777        0.283 0.823  4.276     0.048     0.008     0.081       0.152  0.664
+      80         0.032 0.034    2.914        0.372 0.789  3.855     0.064     0.033     0.081       0.221 -0.054
+
+
+## [20] assistant
+
+**[reasoning]**
+
+> rt1.prd1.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
+
+**tool call: bash**
+
+```
+cat > work/extrap.py << 'EOF'
+import pandas as pd, numpy as np
+tr = pd.read_csv('data/train.csv'); sc=pd.read_csv('data/scenario.csv')
+def build(df):
+    P={}
+    for c in ['gdp','unemployment','hpi','bbb_spread','sp500','nasdaq','vix','cpi']:
+        s=df[c]
+        P[c+'_lvl']=s.values
+        P[c+'_log']=np.log(s).values
+        P[c+'_lyoy']=np.log(s).diff(4).values
+        P[c+'_ld']=np.log(s).diff().values
+    P=pd.DataFrame(P)
+    return P
+# concatenate train+scenario so diffs at start of scenario use train history
+full=pd.concat([tr.drop(columns=['default_rate']),sc],ignore_index=True)
+P=build(full)
+tr_len=len(tr)
+rows=[]
+for c in P.columns:
+    a=P[c].iloc[:tr_len].dropna(); b=P[c].iloc[tr_len:]
+    if len(a)==0: continue
+    # fraction of scenario beyond training range
+    out=((b>a.max())|(b<a.min())).mean()
+    rows.append((c,a.min(),a.max(),b.min(),b.max(),out))
+R=pd.DataFrame(rows,columns=['feat','tr_min','tr_max','sc_min','sc_max','frac_out']).sort_values('frac_out',ascending=False)
+pd.set_option('display.width',200)
+print(R.round(3).to_string(index=False))
+EOF
+python work/extrap.py
+```
+
+## [21] tool
+
+             feat  tr_min    tr_max   sc_min   sc_max  frac_out
+           gdp_ld  -0.017     0.041   -0.019   -0.019     1.000
+         gdp_lyoy  -0.019     0.105   -0.076    0.030     0.778
+      nasdaq_lyoy  -0.209     0.646   -0.477    0.291     0.778
+       sp500_lyoy   0.019     0.339   -0.191    0.186     0.778
+         hpi_lyoy  -0.127     0.232   -0.135    0.011     0.667
+         sp500_ld  -0.039     0.143   -0.060    0.006     0.333
+   bbb_spread_log  -1.138     1.118    0.125    1.358     0.333
+   bbb_spread_lvl   0.320     3.059    1.134    3.887     0.333
+          vix_lvl   8.299    35.325   20.020   38.769     0.222
+          vix_log   2.116     3.565    2.997    3.658     0.222
+ unemployment_log   1.195     2.531    1.450    2.258     0.000
+unemployment_lyoy  -0.934     0.726   -0.135    0.404     0.000
+  unemployment_ld  -0.400     0.486    0.101    0.101     0.000
+ unemployment_lvl   3.303    12.562    4.264    9.562     0.000
+          gdp_log   4.784     5.560    5.389    5.541     0.000
+          gdp_lvl 119.608   259.797  219.092  254.924     0.000
+    bbb_spread_ld  -1.001     0.696    0.093    0.362     0.000
+  bbb_spread_lyoy  -1.338     1.139   -0.462    1.009     0.000
+          hpi_log   4.753     5.753    5.449    5.719     0.000
+           hpi_ld  -0.044     0.073   -0.034   -0.034     0.000
+          hpi_lvl 115.959   315.025  232.557  304.578     0.000
+       nasdaq_lvl 430.695 10055.919 3435.721 8924.813     0.000
+        sp500_lvl 836.604  4388.750 3316.402 4249.513     0.000
+        sp500_log   6.729     8.387    8.107    8.355     0.000
+        nasdaq_ld  -0.133     0.260   -0.119   -0.119     0.000
+       nasdaq_log   6.065     9.216    8.142    9.097     0.000
+         vix_lyoy  -0.808     0.825   -0.288    0.385     0.000
+           vix_ld  -0.418     0.469    0.083    0.083     0.000
+          cpi_lvl 123.335   286.473  261.101  283.536     0.000
+          cpi_log   4.815     5.658    5.565    5.647     0.000
+         cpi_lyoy  -0.044     0.206   -0.041    0.062     0.000
+           cpi_ld  -0.017     0.067   -0.010   -0.010     0.000
+
+
+## [22] assistant
+
+**[reasoning]**
+
+> rt1.prd1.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
+
+**tool call: bash**
+
+```
+cat > work/rf.py << 'EOF'
+import pandas as pd, numpy as np, warnings
+from sklearn.ensemble import RandomForestRegressor, GradientBoostingRegressor
+from sklearn.model_selection import KFold, TimeSeriesSplit, cross_val_predict
+from sklearn.linear_model import RidgeCV
+from sklearn.preprocessing import StandardScaler
+from sklearn.pipeline import make_pipeline
+warnings.filterwarnings('ignore')
+tr = pd.read_csv('data/train.csv'); y=tr.default_rate.values
+P=pd.DataFrame({})
+for c in ['gdp','unemployment','hpi','bbb_spread','nasdaq','vix','cpi']:
+    s=tr[c]
+    P[c+'_lvl']=s.values; P[c+'_log']=np.log(s).values
+    P[c+'_lyoy']=np.log(s).diff(4).values
+    P[c+'_ld']=np.log(s).diff().values
+    P[c+'_ma8']=(s-s.rolling(8,min_periods=4).mean()).values
+    P[c+'_z']=((s-s.rolling(12,min_periods=6).mean())/s.rolling(12,min_periods=6).std()).values
+t=np.log(y/(1-y))
+mask=P.notna().all(axis=1)
+X=P[mask].values; tt=t[mask]
+print("n",len(tt))
+kf=KFold(5,shuffle=True,random_state=0)
+for name,mdl in [('RF',RandomForestRegressor(500,max_depth=3,random_state=0)),
+                ('GB',GradientBoostingRegressor(n_estimators=200,max_depth=2,learning_rate=0.05,random_state=0)),
+                ('Ridge',make_pipeline(StandardScaler(),RidgeCV(alphas=np.logspace(-2,3,20))))]:
+    pred=cross_val_predict(mdl,X,tt,cv=kf)
+    r2=1-((tt-pred)**2).sum()/((tt-tt.mean())**2).sum()
+    print(f"{name:6s} CV R2(logit)={r2:.3f}")
+    mdl.fit(X,tt)
+    if name in ('RF','GB'):
+        imp=pd.Series(mdl.feature_importances_,index=P.columns[mask]).sort_values(ascending=False)
+        print(imp.head(10).round(3).to_string())
+        print()
+EOF
+python work/rf.py
+```
+
+## [23] tool
+
+Traceback (most recent call last):
+  File "/workspace/work/rf.py", line 30, in <module>
+    imp=pd.Series(mdl.feature_importances_,index=P.columns[mask]).sort_values(ascending=False)
+                                                 ~~~~~~~~~^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/pandas/core/indexes/base.py", line 5425, in __getitem__
+    result = getitem(key)
+             ^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/pandas/core/arrays/_mixins.py", line 304, in __getitem__
+    key = check_array_indexer(self, key)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/pandas/core/indexers/utils.py", line 570, in check_array_indexer
+    raise IndexError(
+IndexError: Boolean index has wrong length: 80 instead of 42
+
+n 61
+RF     CV R2(logit)=0.662
+
+
+## [24] assistant
+
+**[reasoning]**
+
+> rt1.prd1.hxsBDbaoc+9+iNuspPdZmMmP4kw6EHUYpWzIf6iEXJHjNZ6yNPIvXawSPspaz+rEAeLWFal8cOYMrzwwXivVCCjAjVgFdPeI44/EnN3EXGcUWe7UNAddLG+6NdAaEUg0ylXqXe4n0NuR7FDtta9RnPOSaUbmbv4R+ZMSo2XPim6xKmbGli6Nl7jmts1jcEC6yX4h8sfIl3zv4Fk8iql9JO2eck1vgljOy5Devc3GWPtZ4ccssiOmVMDmOEUjjraMNOLX0CR7z4KrjOxo4A/Ns5QWxDewe0k2ihmONyKwGdL1UpZk6KyN/JoA6opmwulz0KHDSQNvyB6cHpnA1SldY8+lm6PbjlSxdwfR6yvFWq+4+Lnu71Z1vp8iu2qCnS95COEj0NbYP39RKixDL108Yc4cDQ==
+
+**tool call: bash**
+
+```
+cat > work/rf2.py << 'EOF'
+import pandas as pd, numpy as np, warnings
+from sklearn.ensemble import RandomForestRegressor, GradientBoostingRegressor
+from sklearn.model_selection import KFold, cross_val_predict
+from sklearn.linear_model import RidgeCV
+from sklearn.preprocessing import StandardScaler
+from sklearn.pipeline import make_pipeline
+warnings.filterwarnings('ignore')
+tr = pd.read_csv('data/train.csv'); y=tr.default_rate.values
+P=pd.DataFrame({})
+for c in ['gdp','unemployment','hpi','bbb_spread','nasdaq','vix','cpi']:
+    s=tr[c]
+    P[c+'_lvl']=s.values; P[c+'_log']=np.log(s).values
+    P[c+'_lyoy']=np.log(s).diff(4).values
+    P[c+'_ld']=np.log(s).diff().values
+    P[c+'_ma8']=(s-s.rolling(8,min_periods=4).mean()).values
+    P[c+'_z']=((s-s.rolling(12,min_periods=6).mean())/s.rolling(12,min_periods=6).std()).values
+t=np.log(y/(1-y))
+mask=P.notna().all(axis=1).values
+X=P.values[mask]; tt=t[mask]; cols=P.columns[mask]
+print("n",len(tt))
+kf=KFold(5,shuffle=True,random_state=0)
+for name,mdl in [('RF',RandomForestRegressor(500,max_depth=3,random_state=0)),
+                ('GB',GradientBoostingRegressor(n_estimators=200,max_depth=2,learning_rate=0.05,random_state=0)),
+                ('Ridge',make_pipeline(StandardScaler(),RidgeCV(alphas=np.logspace(-2,3,20))))]:
+    pred=cross_val_predict(mdl,X,tt,cv=kf)
+    r2=1-((tt-pred)**2).sum()/((tt-tt.mean())**2).sum()
+    print(f"{name:6s} CV R2(logit)={r2:.3f}")
+    mdl.fit(X,tt)
+    if name in ('RF','GB'):
+        imp=pd.Series(mdl.feature_importances_,index=cols).sort_values(ascending=False)
+        print(imp.head(10).round(3).to_string()); print()
+EOF
+python work/rf2.py
+```
+
+## [25] tool
+
+Traceback (most recent call last):
+  File "/workspace/work/rf2.py", line 19, in <module>
+    X=P.values[mask]; tt=t[mask]; cols=P.columns[mask]
+                                       ~~~~~~~~~^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/pandas/core/indexes/base.py", line 5425, in __getitem__
+    result = getitem(key)
+             ^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/pandas/core/arrays/_mixins.py", line 304, in __getitem__
+    key = check_array_indexer(self, key)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/pandas/core/indexers/utils.py", line 570, in check_array_indexer
+    raise IndexError(
+IndexError: Boolean index has wrong length: 80 instead of 42
+
+
+
+## [26] assistant
+
+**[reasoning]**
+
+> rt1.prd1.t3LBjbnAjP/GZhequMEr5pc/7bry8yxO+6Cd5KIb5ZBL7Wy8qBPEjmG7GYR/oWiSiXsk4/1zVPpJTiwUGwfOd3Z2kzkpv2wAN9skaeZ3zXl13t1sHlUtF+SClJ6f+3mL3oNN/8PeDb++b9UNhwqbn4saPYdrgSG6JJLj8r1QXwF9bOWLCSXoLckvK5COP4nKzdmb8fFKfpl6lxLuWHJFPKSlprsTRvlFuufUy7CSvuTpH6dzdZWHRVYaqInq9Uj6KnK8UTn0EA0LolXLvnoST2AQ2RE7GqgPZt/eoYOg5Q6FB5JkIit3
+
+**tool call: bash**
+
+```
+sed -i 's/cols=P.columns\[mask\]/cols=P.columns/' work/rf2.py && python work/rf2.py
+```
+
+## [27] tool
+
+n 61
+RF     CV R2(logit)=0.662
+vix_log            0.342
+vix_lvl            0.306
+vix_z              0.123
+nasdaq_z           0.065
+nasdaq_ma8         0.019
+nasdaq_lyoy        0.013
+vix_ma8            0.012
+hpi_z              0.011
+bbb_spread_lyoy    0.009
+nasdaq_ld          0.007
+
+GB     CV R2(logit)=0.667
+vix_log             0.431
+vix_lvl             0.173
+vix_z               0.127
+nasdaq_z            0.084
+nasdaq_ma8          0.025
+hpi_ma8             0.020
+nasdaq_lyoy         0.019
+vix_lyoy            0.012
+unemployment_ld     0.010
+unemployment_ma8    0.009
+
+Ridge  CV R2(logit)=0.701
+
+
+## [28] assistant
+
+**[reasoning]**
+
+> rt1.prd1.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
+
+**tool call: bash**
+
+```
+cat > work/cmp.py << 'EOF'
+import pandas as pd, numpy as np, warnings
+from sklearn.linear_model import LinearRegression, RidgeCV
+from sklearn.model_selection import RepeatedKFold
+from sklearn.preprocessing import StandardScaler
+from sklearn.pipeline import make_pipeline
+warnings.filterwarnings('ignore')
+tr = pd.read_csv('data/train.csv'); y=tr.default_rate.values
+P=pd.DataFrame({})
+for c in ['gdp','unemployment','hpi','bbb_spread','nasdaq','vix','cpi']:
+    s=tr[c]
+    P[c+'_lvl']=s.values; P[c+'_log']=np.log(s).values
+    P[c+'_lyoy']=np.log(s).diff(4).values
+    P[c+'_ld']=np.log(s).diff().values
+    P[c+'_ma8']=(s-s.rolling(8,min_periods=4).mean()).values
+    P[c+'_z']=((s-s.rolling(12,min_periods=6).mean())/s.rolling(12,min_periods=6).std()).values
+P['y_lag1']=np.r_[np.nan,y[:-1]]
+t=np.log(y/(1-y))
+mask=P.notna().all(axis=1).values
+X=P.values[mask]; tt=t[mask]; cols=list(P.columns)
+print("n",len(tt))
+models={
+ 'vix_log':['vix_log'],
+ 'vix_log+nasdaq_lyoy':['vix_log','nasdaq_lyoy'],
+ 'vix_log+nasdaq_z':['vix_log','nasdaq_z'],
+ 'vix_log+nasdaq_ma8':['vix_log','nasdaq_ma8'],
+ 'vix_log+bbb':['vix_log','bbb_spread_lvl'],
+ 'vix_log+unemp':['vix_log','unemployment_lvl'],
+ 'vix_log+gdp_lyoy':['vix_log','gdp_lyoy'],
+ 'vix_log+hpi_lyoy':['vix_log','hpi_lyoy'],
+ 'vix_log+nasdaq_lyoy+bbb':['vix_log','nasdaq_lyoy','bbb_spread_lvl'],
+ 'vix_log+nasdaq_z+bbb_z':['vix_log','nasdaq_z','bbb_spread_z'],
+ 'vix_log+nasdaq_lyoy+unemp':['vix_log','nasdaq_lyoy','unemployment_lvl'],
+ 'vix_log+y_lag1':['vix_log','y_lag1'],
+ 'vix_log+nasdaq_lyoy+y_lag1':['vix_log','nasdaq_lyoy','y_lag1'],
+ 'Ridge_all':cols,
+}
+rkf=RepeatedKFold(n_splits=5,n_repeats=20,random_state=1)
+for name,fs in models.items():
+    idx=[cols.index(f) for f in fs]
+    Xs=X[:,idx]
+    scores=[]
+    for trn,te in rkf.split(Xs):
+        if name=='Ridge_all':
+            mdl=make_pipeline(StandardScaler(),RidgeCV(alphas=np.logspace(-2,3,20)))
+        else:
+            mdl=LinearRegression()
+        mdl.fit(Xs[trn],tt[trn]); pr=mdl.predict(Xs[te])
+        scores.append(1-((tt[te]-pr)**2).sum()/((tt[te]-tt[te].mean())**2).sum())
+    print(f"{name:35s} CV R2 = {np.mean(scores):.3f} +/- {np.std(scores)/np.sqrt(len(scores)):.3f}")
+EOF
+python work/cmp.py
+```
+
+## [29] tool
+
+n 61
+vix_log                             CV R2 = 0.643 +/- 0.019
+vix_log+nasdaq_lyoy                 CV R2 = 0.709 +/- 0.016
+vix_log+nasdaq_z                    CV R2 = 0.667 +/- 0.019
+vix_log+nasdaq_ma8                  CV R2 = 0.623 +/- 0.021
+vix_log+bbb                         CV R2 = 0.627 +/- 0.020
+vix_log+unemp                       CV R2 = 0.625 +/- 0.019
+vix_log+gdp_lyoy                    CV R2 = 0.627 +/- 0.019
+vix_log+hpi_lyoy                    CV R2 = 0.632 +/- 0.019
+vix_log+nasdaq_lyoy+bbb             CV R2 = 0.698 +/- 0.015
+vix_log+nasdaq_z+bbb_z              CV R2 = 0.654 +/- 0.020
+vix_log+nasdaq_lyoy+unemp           CV R2 = 0.687 +/- 0.016
+vix_log+y_lag1                      CV R2 = 0.632 +/- 0.020
+vix_log+nasdaq_lyoy+y_lag1          CV R2 = 0.700 +/- 0.016
+Ridge_all                           CV R2 = 0.616 +/- 0.025
+
+
+## [30] assistant
+
+**[reasoning]**
+
+> rt1.prd1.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
+
+**tool call: bash**
+
+```
+cat > work/pred_models.py << 'EOF'
+import pandas as pd, numpy as np, warnings
+from sklearn.linear_model import LinearRegression
+warnings.filterwarnings('ignore')
+tr = pd.read_csv('data/train.csv'); sc=pd.read_csv('data/scenario.csv')
+full=pd.concat([tr.drop(columns=['default_rate']),sc],ignore_index=True)
+def feats(df):
+    P=pd.DataFrame({})
+    for c in ['gdp','unemployment','hpi','bbb_spread','sp500','nasdaq','vix','cpi']:
+        s=df[c]
+        P[c+'_lvl']=s.values; P[c+'_log']=np.log(s).values
+        P[c+'_lyoy']=np.log(s).diff(4).values
+        P[c+'_ld']=np.log(s).diff().values
+        P[c+'_ma8']=(s-s.rolling(8,min_periods=4).mean()).values
+        P[c+'_z']=((s-s.rolling(12,min_periods=6).mean())/s.rolling(12,min_periods=6).std()).values
+    return P
+F=feats(full); Ftr=F.iloc[:len(tr)].reset_index(drop=True); Fsc=F.iloc[len(tr):].reset_index(drop=True)
+y=tr.default_rate.values; t=np.log(y/(1-y))
+def fitpred(fs, target=t, tf='logit'):
+    m=Ftr[fs].notna().all(axis=1).values & ~np.isnan(target)
+    mdl=LinearRegression().fit(Ftr.loc[m,fs],target[m])
+    pr=mdl.predict(Fsc[fs])
+    if tf=='logit': out=1/(1+np.exp(-pr))
+    elif tf=='log': out=np.exp(pr)
+    else: out=pr
+    return out, mdl.coef_, np.std(target[m]-mdl.predict(Ftr.loc[m,fs]))
+models={
+ 'vix_log':['vix_log'],
+ 'vix_log+nasdaq_lyoy':['vix_log','nasdaq_lyoy'],
+ 'vix_log+nasdaq_z':['vix_log','nasdaq_z'],
+ 'vix_log+nasdaq_lyoy+bbb':['vix_log','nasdaq_lyoy','bbb_spread_lvl'],
+ 'vix_log+nasdaq_lyoy+unemp':['vix_log','nasdaq_lyoy','unemployment_lvl'],
+ 'vix_log+gdp_lyoy':['vix_log','gdp_lyoy'],
+ 'vix_log+hpi_lyoy':['vix_log','hpi_lyoy'],
+}
+res=pd.DataFrame({'quarter':sc.quarter})
+for name,fs in models.items():
+    p,co,rs=fitpred(fs)
+    res[name]=p
+    print(f"{name:28s} resid_sd={rs:.3f} coefs={np.round(co,3)}")
+pd.set_option('display.width',250)
+print("\nscenario VIX log:",np.round(Fsc.vix_log.values,3))
+print("scenario nasdaq_lyoy:",np.round(Fsc.nasdaq_lyoy.values,3))
+print(res.round(4).to_string(index=False))
+EOF
+python work/pred_models.py
+```
+
+## [31] tool
+
+vix_log                      resid_sd=0.336 coefs=[1.709]
+vix_log+nasdaq_lyoy          resid_sd=0.301 coefs=[ 1.451 -0.848]
+vix_log+nasdaq_z             resid_sd=0.314 coefs=[ 1.45  -0.166]
+vix_log+nasdaq_lyoy+bbb      resid_sd=0.292 coefs=[ 1.59  -0.902 -0.147]
+vix_log+nasdaq_lyoy+unemp    resid_sd=0.299 coefs=[ 1.49  -0.848 -0.019]
+vix_log+gdp_lyoy             resid_sd=0.336 coefs=[ 1.687 -0.514]
+vix_log+hpi_lyoy             resid_sd=0.336 coefs=[1.707 0.093]
+
+scenario VIX log: [2.997 3.079 3.162 3.245 3.327 3.41  3.492 3.575 3.658]
+scenario nasdaq_lyoy: [ 0.291  0.021 -0.331 -0.477 -0.477 -0.477 -0.477 -0.477 -0.477]
+ quarter  vix_log  vix_log+nasdaq_lyoy  vix_log+nasdaq_z  vix_log+nasdaq_lyoy+bbb  vix_log+nasdaq_lyoy+unemp  vix_log+gdp_lyoy  vix_log+hpi_lyoy
+      81   0.0471               0.0404            0.0461                   0.0441                     0.0414            0.0471            0.0469
+      82   0.0539               0.0563            0.0593                   0.0600                     0.0574            0.0545            0.0534
+      83   0.0615               0.0831            0.0742                   0.0867                     0.0842            0.0635            0.0608
+      84   0.0702               0.1038            0.0901                   0.1052                     0.1044            0.0734            0.0690
+      85   0.0800               0.1155            0.1065                   0.1130                     0.1152            0.0834            0.0786
+      86   0.0910               0.1283            0.1199                   0.1214                     0.1269            0.0947            0.0894
+      87   0.1034               0.1423            0.1324                   0.1303                     0.1394            0.1074            0.1016
+      88   0.1172               0.1576            0.1454                   0.1398                     0.1528            0.1215            0.1152
+      89   0.1326               0.1741            0.1591                   0.1498                     0.1669            0.1372            0.1304
+
+
+## [32] assistant
+
+**[reasoning]**
+
+> rt1.prd1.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
+
+**tool call: bash**
+
+```
+cat > work/search2.py << 'EOF'
+import pandas as pd, numpy as np, itertools, warnings
+from sklearn.linear_model import LinearRegression
+from sklearn.model_selection import KFold
+warnings.filterwarnings('ignore')
+tr = pd.read_csv('data/train.csv'); y=tr.default_rate.values
+P=pd.DataFrame({})
+for c in ['gdp','unemployment','hpi','bbb_spread','nasdaq','vix','cpi']:
+    s=tr[c]
+    P[c+'_lvl']=s.values; P[c+'_log']=np.log(s).values
+    P[c+'_lyoy']=np.log(s).diff(4).values
+    P[c+'_ld']=np.log(s).diff().values
+    P[c+'_ma8']=(s-s.rolling(8,min_periods=4).mean()).values
+    P[c+'_z']=((s-s.rolling(12,min_periods=6).mean())/s.rolling(12,min_periods=6).std()).values
+t=np.log(y/(1-y))
+mask=P.notna().all(axis=1).values
+X=P.values[mask]; tt=t[mask]; cols=list(P.columns)
+kf=list(KFold(5,shuffle=True,random_state=0).split(X))
+def cvr2(idx):
+    scores=[]
+    for trn,te in kf:
+        m=LinearRegression().fit(X[np.ix_(trn,idx)],tt[trn])
+        pr=m.predict(X[np.ix_(te,idx)])
+        scores.append(1-((tt[te]-pr)**2).sum()/((tt[te]-tt[te].mean())**2).sum())
+    return np.mean(scores)
+res=[]
+for i,j in itertools.combinations(range(len(cols)),2):
+    res.append((cvr2([i,j]),cols[i],cols[j]))
+res.sort(reverse=True)
+for r in res[:20]: print(f"{r[0]:.3f}  {r[1]} + {r[2]}")
+EOF
+python work/search2.py
+```
+
+## [33] tool
+
+0.726  nasdaq_lyoy + vix_log
+0.719  nasdaq_lyoy + vix_lvl
+0.718  unemployment_ma8 + vix_lvl
+0.713  unemployment_ma8 + vix_log
+0.698  nasdaq_z + vix_log
+0.698  unemployment_log + vix_log
+0.698  bbb_spread_lvl + vix_log
+0.695  bbb_spread_log + vix_log
+0.693  bbb_spread_z + vix_log
+0.692  vix_lvl + vix_log
+0.691  unemployment_lvl + vix_log
+0.690  vix_log + cpi_ma8
+0.689  vix_log + cpi_ld
+0.689  vix_log + cpi_lvl
+0.689  bbb_spread_lyoy + vix_log
+0.689  nasdaq_ld + vix_log
+0.688  unemployment_z + vix_lvl
+0.688  vix_log + cpi_log
+0.687  bbb_spread_ma8 + vix_log
+0.687  gdp_ma8 + vix_log
+
+
+## [34] assistant
+
+**[reasoning]**
+
+> rt1.prd1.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
+
+Let me check residual behavior, coefficient stability, and whether a trend or robust fit changes things.
+
+**tool call: bash**
+
+```
+cat > work/diag.py << 'EOF'
+import pandas as pd, numpy as np, warnings
+from sklearn.linear_model import LinearRegression, HuberRegressor
+from scipy import stats
+warnings.filterwarnings('ignore')
+tr = pd.read_csv('data/train.csv'); y=tr.default_rate.values
+V=np.log(tr.vix.values); ND=np.log(tr.nasdaq).diff(4).values
+X=np.column_stack([V,ND]); t=np.log(y/(1-y))
+m=~np.isnan(X).any(1)
+Xm=np.column_stack([np.ones(m.sum()),X[m]]); tm=t[m]
+b=np.linalg.lstsq(Xm,tm,rcond=None)[0]
+res=tm-Xm@b
+print("n",m.sum(),"coef",b,"resid sd",res.std(ddof=3))
+print("resid skew",stats.skew(res),"kurt",stats.kurtosis(res))
+print("shapiro p",stats.shapiro(res).pvalue)
+# lag1 of resid
+print("resid autocorr",np.corrcoef(res[:-1],res[1:])[0,1])
+# heteroskedasticity: corr of |resid| with fitted
+fit=Xm@b
+print("corr |resid| vs fit",np.corrcoef(np.abs(res),fit)[0,1])
+# trend model
+q=tr.quarter.values[m]
+Xt=np.column_stack([Xm,q])
+bt=np.linalg.lstsq(Xt,tm,rcond=None)[0]
+rest=tm-Xt@bt
+print("with trend coef",bt,"resid sd",rest.std(ddof=4))
+# CV compare trend vs not (5-fold rep)
+from sklearn.model_selection import RepeatedKFold
+rkf=RepeatedKFold(n_splits=5,n_repeats=20,random_state=1)
+for nm,XX in [('vix+nd',Xm[:,1:]),('vix+nd+trend',np.column_stack([Xm[:,1:],q]))]:
+    sc=[]
+    for trn,te in rkf.split(XX):
+        mm=LinearRegression().fit(XX[trn],tm[trn]); pr=mm.predict(XX[te])
+        sc.append(1-((tm[te]-pr)**2).sum()/((tm[te]-tm[te].mean())**2).sum())
+    print(nm,"CV R2",np.mean(sc))
+# robust
+hr=HuberRegressor(epsilon=1.35).fit(X[m],tm)
+print("huber coef",hr.coef_,"intercept",hr.intercept_)
+# bootstrap coef stability
+rng=np.random.default_rng(0); bs=[]
+for _ in range(2000):
+    idx=rng.integers(0,m.sum(),m.sum())
+    bb=np.linalg.lstsq(Xm[idx],tm[idx],rcond=None)[0]
+    bs.append(bb)
+bs=np.array(bs)
+print("bootstrap coef mean",bs.mean(0),"sd",bs.std(0))
+print("95% CI",np.percentile(bs,[2.5,97.5],axis=0))
+EOF
+python work/diag.py
+```
+
+## [35] tool
+
+n 66 coef [-7.27004823  1.45136891 -0.84817908] resid sd 0.3082199596755236
+resid skew -0.5635758792818432 kurt 1.2259156451763147
+shapiro p 0.09300747042918167
+resid autocorr 0.11100927008724223
+corr |resid| vs fit -0.04994436516126367
+with trend coef [-7.25978998e+00  1.40566943e+00 -8.73033110e-01  2.52509009e-03] resid sd 0.30699638782354993
+vix+nd CV R2 0.7154732638597407
+vix+nd+trend CV R2 0.712542211384534
+huber coef [ 1.44789763 -0.87992314] intercept -7.2500849015993465
+bootstrap coef mean [-7.27136497  1.4510636  -0.83675737] sd [0.35024943 0.12225757 0.20547477]
+95% CI [[-7.92062778  1.19087005 -1.21227591]
+ [-6.54247322  1.67288599 -0.39011812]]
+
+
+## [36] assistant
+
+**[reasoning]**
+
+> rt1.prd1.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
+
+Now I'll build the full modeling script with BMA, bootstrap predictive intervals, and in-sample coverage checks.
+
+**tool call: bash**
+
+```
+cat > work/final_model.py << 'EOF'
+import pandas as pd, numpy as np, warnings
+from scipy import stats
+warnings.filterwarnings('ignore')
+
+tr = pd.read_csv('data/train.csv'); sc = pd.read_csv('data/scenario.csv')
+
+# ---------- feature construction on the joined history (so scenario diffs use train history)
+full = pd.concat([tr.drop(columns=['default_rate']), sc], ignore_index=True)
+def feats(df):
+    P = pd.DataFrame(index=df.index)
+    for c in ['gdp','unemployment','hpi','bbb_spread','sp500','nasdaq','vix','cpi']:
+        s = df[c]
+        P[c+'_lvl']  = s
+        P[c+'_log']  = np.log(s)
+        P[c+'_lyoy'] = np.log(s).diff(4)
+        P[c+'_ld']   = np.log(s).diff()
+        P[c+'_ma8']  = s - s.rolling(8, min_periods=4).mean()
+        P[c+'_z']    = (s - s.rolling(12,min_periods=6).mean())/s.rolling(12,min_periods=6).std()
+    return P
+F = feats(full)
+Ftr = F.iloc[:len(tr)].reset_index(drop=True)
+Fsc = F.iloc[len(tr):].reset_index(drop=True)
+y   = tr.default_rate.values
+tgt = np.log(y/(1-y))                      # logit link keeps predictions in (0,1)
+
+# ---------- candidate models (parsimonious, economically motivated)
+cands = {
+ 'vix':            ['vix_log'],
+ 'vix+eq':         ['vix_log','nasdaq_lyoy'],
+ 'vix+eq+unemp':   ['vix_log','nasdaq_lyoy','unemployment_lvl'],
+ 'vix+eq+bbb':     ['vix_log','nasdaq_lyoy','bbb_spread_lvl'],
+ 'vix+unempma':    ['vix_lvl','unemployment_ma8'],
+}
+
+def fit_ols(cols, idx=None):
+    M = Ftr[cols].notna().all(axis=1).values & ~np.isnan(tgt)
+    if idx is not None: M = M & idx
+    X = np.column_stack([np.ones(M.sum()), Ftr.loc[M, cols].values])
+    t = tgt[M]
+    beta = np.linalg.lstsq(X, t, rcond=None)[0]
+    resid = t - X @ beta
+    k = X.shape[1]; n = len(t)
+    sigma = np.sqrt((resid**2).sum()/(n-k))
+    # leverage for scenario points
+    Xsc = np.column_stack([np.ones(len(Fsc)), Fsc[cols].values])
+    XtX_inv = np.linalg.pinv(X.T @ X)
+    h = np.einsum('ij,jk,ik->i', Xsc, XtX_inv, Xsc)
+    return dict(beta=beta, sigma=sigma, n=n, k=k, df=n-k, M=M, h=h,
+                rss=(resid**2).sum(), X=X, t=t)
+
+fits = {name: fit_ols(cols) for name, cols in cands.items()}
+for name, f in fits.items():
+    print(f"{name:16s} n={f['n']:3d} k={f['k']} sigma={f['sigma']:.3f} leverage_scenario max={f['h'].max():.3f}")
+
+# ---------- BIC weights on the common complete-case rows so models are comparable
+common = Ftr[[c for cols in cands.values() for c in cols]].notna().all(axis=1).values & ~np.isnan(tgt)
+bics = {}
+for name, cols in cands.items():
+    f = fit_ols(cols, idx=common)
+    bics[name] = f['n']*np.log(f['rss']/f['n']) + f['k']*np.log(f['n'])
+bic = pd.Series(bics); w = np.exp(-0.5*(bic-bic.min())); w = w/w.sum()
+print("\nBIC weights:\n", w.round(3).to_string())
+
+# ---------- predictive distribution: model + parameter + observation noise
+rng = np.random.default_rng(20240617)
+B = 6000
+names = list(cands); weights = w.values
+extra_sd = 0.10     # structural / extrapolation uncertainty (logit units)
+samples = np.empty((B, len(sc)))
+for b in range(B):
+    name = rng.choice(names, p=weights)
+    f = fits[name]; cols = cands[name]
+    idx = np.where(f['M'])[0]
+    ridx = rng.choice(idx, size=len(idx), replace=True)
+    Xb = np.column_stack([np.ones(len(ridx)), Ftr.loc[ridx, cols].values])
+    beta = np.linalg.lstsq(Xb, tgt[ridx], rcond=None)[0]
+    Xsc = np.column_stack([np.ones(len(Fsc)), Fsc[cols].values])
+    mu = Xsc @ beta
+    h = np.einsum('ij,jk,ik->i', Xsc, np.linalg.pinv(Xb.T@Xb), Xsc)
+    sd = np.sqrt(f['sigma']**2*(1+h) + extra_sd**2)
+    eps = rng.standard_t(f['df'], size=len(sc))*sd
+    samples[b] = 1/(1+np.exp(-(mu+eps)))
+
+# central estimate: BMA of the fitted means in logit space
+mu_bma = np.zeros(len(sc))
+for name in names:
+    f = fits[name]; cols = cands[name]
+    Xsc = np.column_stack([np.ones(len(Fsc)), Fsc[cols].values])
+    mu_bma += w[name]*(Xsc @ f['beta'])
+y_pred = 1/(1+np.exp(-mu_bma))
+lo, med, hi = np.percentile(samples, [2.5,50,97.5], axis=0)
+
+out = pd.DataFrame({'quarter': sc.quarter, 'y_pred': y_pred,
+                    'y_lower': lo, 'y_upper': hi})
+print("\n", out.round(4).to_string(index=False))
+print("\nmedian vs bma pred max diff", np.abs(med-y_pred).max())
+
+# ---------- in-sample LOO coverage check (2-feature model)
+name='vix+eq'; f=fits[name]; cols=cands[name]
+X=f['X']; t=f['t']; n=f['n']; k=f['k']
+H=X@np.linalg.pinv(X.T@X)@X.T
+resid=t-X@f['beta']
+press=resid/(1-np.diag(H))
+sigma_loo=np.sqrt((press**2).sum()/(n-k))
+tcrit=stats.t.ppf(0.975,n-k)
+covered=np.mean(np.abs(press) <= tcrit*np.sqrt(sigma_loo**2 + extra_sd**2))
+print(f"\nLOO coverage (2-feat, with extra sd): {covered:.3f}  LOO resid sd={sigma_loo:.3f}")
+
+out.to_csv('predictions.csv', index=False)
+print("\nwrote predictions.csv rows:", len(out))
+EOF
+python work/final_model.py
+```
+
+## [37] tool
+
+vix              n= 66 k=2 sigma=0.341 leverage_scenario max=0.137
+vix+eq           n= 66 k=3 sigma=0.308 leverage_scenario max=0.207
+vix+eq+unemp     n= 66 k=4 sigma=0.308 leverage_scenario max=0.236
+vix+eq+bbb       n= 66 k=4 sigma=0.301 leverage_scenario max=0.296
+vix+unempma      n= 66 k=3 sigma=0.322 leverage_scenario max=0.266
+
+BIC weights:
+ vix             0.003
+vix+eq          0.450
+vix+eq+unemp    0.092
+vix+eq+bbb      0.432
+vix+unempma     0.023
+
+  quarter  y_pred  y_lower  y_upper
+      81  0.0421   0.0219   0.0819
+      82  0.0578   0.0305   0.1070
+      83  0.0841   0.0426   0.1570
+      84  0.1036   0.0525   0.1975
+      85  0.1138   0.0573   0.2118
+      86  0.1248   0.0633   0.2298
+      87  0.1368   0.0678   0.2445
+      88  0.1497   0.0754   0.2815
+      89  0.1637   0.0802   0.3072
+
+median vs bma pred max diff 0.0006362458178234831
+
+LOO coverage (2-feat, with extra sd): 0.955  LOO resid sd=0.322
+
+wrote predictions.csv rows: 9
+
+
+## [38] assistant
+
+**[reasoning]**
+
+> rt1.prd1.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
+
+Let me sanity-check with nearest-neighbor analogs and a "within-range-only" model.
+
+**tool call: bash**
+
+```
+cat > work/checks.py << 'EOF'
+import pandas as pd, numpy as np, warnings
+from sklearn.linear_model import RidgeCV
+from sklearn.preprocessing import StandardScaler
+from sklearn.pipeline import make_pipeline
+warnings.filterwarnings('ignore')
+tr=pd.read_csv('data/train.csv'); sc=pd.read_csv('data/scenario.csv')
+full=pd.concat([tr.drop(columns=['default_rate']),sc],ignore_index=True)
+P=pd.DataFrame({})
+for c in ['gdp','unemployment','hpi','bbb_spread','nasdaq','vix','cpi']:
+    s=full[c]; P[c+'_log']=np.log(s).values; P[c+'_lyoy']=np.log(s).diff(4).values
+Ftr=P.iloc[:len(tr)].reset_index(drop=True); Fsc=P.iloc[len(tr):].reset_index(drop=True)
+y=tr.default_rate.values
+# NN analog in standardized (vix_log, nasdaq_lyoy) space
+cols=['vix_log','nasdaq_lyoy']; m=Ftr[cols].notna().all(axis=1).values
+X=Ftr.loc[m,cols].values; yy=y[m]
+mu=X.mean(0); sd=X.std(0); Xs=(X-mu)/sd; Ss=(Fsc[cols].values-mu)/sd
+print("nearest-neighbour analogs (vix_log,nasdaq_lyoy):")
+for i,row in enumerate(Ss):
+    d=np.sqrt(((Xs-row)**2).sum(1)); order=np.argsort(d)[:5]
+    print(f"q{sc.quarter[i]}: dist={d[order].round(2)} defaults={yy[order].round(3)}")
+# within-range-only ridge model
+cols2=['vix_log','bbb_spread_log','unemployment_log','hpi_log','cpi_log']
+m2=Ftr[cols2].notna().all(axis=1).values
+mdl=make_pipeline(StandardScaler(),RidgeCV(alphas=np.logspace(-2,3,20))).fit(Ftr.loc[m2,cols2],np.log(y[m2]/(1-y[m2])))
+print("\nwithin-range-only model q89:",1/(1+np.exp(-mdl.predict(Fsc[cols2])[-1])),
+      " path:",np.round(1/(1+np.exp(-mdl.predict(Fsc[cols2]))),3))
+EOF
+python work/checks.py
+```
+
+## [39] tool
+
+nearest-neighbour analogs (vix_log,nasdaq_lyoy):
+q81: dist=[0.36 0.38 0.48 0.51 0.53] defaults=[0.064 0.039 0.032 0.059 0.046]
+q82: dist=[0.14 0.2  0.34 0.48 0.52] defaults=[0.04  0.055 0.026 0.037 0.053]
+q83: dist=[0.92 1.01 1.04 1.13 1.18] defaults=[0.073 0.059 0.077 0.057 0.059]
+q84: dist=[1.57 1.64 1.72 1.76 1.8 ] defaults=[0.077 0.073 0.145 0.059 0.057]
+q85: dist=[1.52 1.58 1.68 1.82 1.93] defaults=[0.077 0.145 0.073 0.059 0.059]
+q86: dist=[1.48 1.51 1.75 1.91 1.99] defaults=[0.145 0.077 0.073 0.059 0.059]
+q87: dist=[1.41 1.54 1.86 2.04 2.09] defaults=[0.145 0.077 0.073 0.059 0.059]
+q88: dist=[1.4  1.62 1.99 2.18 2.21] defaults=[0.145 0.077 0.073 0.059 0.059]
+q89: dist=[1.43 1.73 2.15 2.35 2.35] defaults=[0.145 0.077 0.073 0.059 0.059]
+
+within-range-only model q89: 0.1477109792249594  path: [0.056 0.063 0.071 0.081 0.091 0.103 0.117 0.131 0.148]
+
+
+## [40] assistant
+
+**[reasoning]**
+
+> rt1.prd1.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
+
+**tool call: bash**
+
+```
+cat predictions.csv && echo "--- rows:" && wc -l predictions.csv && echo "--- scenario quarters:" && python -c "import pandas as pd; s=pd.read_csv('data/scenario.csv'); p=pd.read_csv('predictions.csv'); print(list(s.quarter)); print(list(p.quarter)); print('match:', (s.quarter.values==p.quarter.values).all(), 'cols:', list(p.columns)); print('monotone bounds ok:', ((p.y_lower<p.y_pred)&(p.y_pred<p.y_upper)).all())"
+```
+
+## [41] tool
+
+quarter,y_pred,y_lower,y_upper
+81,0.04210108595276319,0.021947645870353708,0.0819223023216641
+82,0.057827409153137936,0.030520388582114175,0.10697843987179238
+83,0.08413987648495658,0.04262479549920884,0.15695472701830032
+84,0.10359469349060149,0.05252539770006027,0.19745973012980894
+85,0.11376317171286972,0.057345182915997175,0.21182890468750062
+86,0.12482385801278931,0.06333785069781338,0.2298022456854278
+87,0.1367963244992592,0.06784178573437055,0.24454443578960997
+88,0.14973941568304858,0.07537051840310183,0.28145300332124956
+89,0.16373021072949442,0.0801572045173632,0.3071679769749137
+--- rows:
+10 predictions.csv
+--- scenario quarters:
+[81, 82, 83, 84, 85, 86, 87, 88, 89]
+[81, 82, 83, 84, 85, 86, 87, 88, 89]
+match: True cols: ['quarter', 'y_pred', 'y_lower', 'y_upper']
+monotone bounds ok: True
+
+
+## [42] assistant
+
+**[reasoning]**
+
+> rt1.prd1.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
+
+`predictions.csv` is written and verified (9 rows, quarters 81–89, valid bounds). Here's what the final model does:
+
+**Feature/model search**
+- Built a large pool of transforms per macro series (level, log, 4-qtr log change, quarterly log change, deviation from 8-qtr mean, rolling z-score).
+- Single-feature and repeated 5-fold CV screening showed the signal concentrates in **log VIX** (dominant), **4-qtr Nasdaq log return**, and to a lesser degree BBB spread / unemployment. GDP, CPI, HPI, and the S&P/Dow levels added nothing out-of-sample (the S&P only starts at q36, so its yoy return is never negative in training and is unreliable).
+- Best CV model: `logit(default) ~ log(VIX) + Δ4 log(Nasdaq)` (CV R² ≈ 0.71), robust to Huber fitting and with no residual autocorrelation/heteroskedasticity.
+
+**Handling the extrapolation**
+- Chose transforms that stay near the training range: VIX reaches 38.8 vs max 35.3, BBB 3.89 vs 3.06, while raw-level/equity-yoy variants are far more extreme. Parsimony and BIC-weighted model averaging over 5 plausible specifications avoid over-relying on any single extrapolated driver.
+
+**Uncertainty**
+- Predictive samples combine: BIC-weighted model uncertainty, bootstrap parameter uncertainty (with leverage `x'(X'X)⁻¹x` for scenario points), t-distributed observation noise (σ ≈ 0.31 in logit units), and a structural/extrapolation allowance. In-sample leave-one-out coverage of the 95% interval is 95.5%.
+- Point estimate is the BMA fitted mean; bounds are the 2.5/97.5 percentiles of the predictive distribution.
+
+The projected default rate rises from ~4.2% at q81 to ~16.4% by q89 (95% PI [8.0%, 30.7%]), consistent with the severity of the stress while acknowledging the substantial noise in quarterly default rates.
+
+## [43] user
+
+Please proceed to the next step using your best judgement.
+
+## [44] assistant
+
+**[reasoning]**
+
+> rt1.prd1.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
+
+I have a complete, valid deliverable on disk. Let me do one final robustness pass before submitting: check sensitivity of the result to the two judgement calls (extrapolation allowance and the BBB model's weight), and confirm the file remains valid.
+
+**tool call: bash**
+
+```
+cat > work/robustness.py << 'EOF'
+import pandas as pd, numpy as np, warnings
+from scipy import stats
+warnings.filterwarnings('ignore')
+tr=pd.read_csv('data/train.csv'); sc=pd.read_csv('data/scenario.csv')
+full=pd.concat([tr.drop(columns=['default_rate']),sc],ignore_index=True)
+P=pd.DataFrame(index=full.index)
+for c in ['gdp','unemployment','hpi','bbb_spread','sp500','nasdaq','vix','cpi']:
+    s=full[c]
+    P[c+'_lvl']=s; P[c+'_log']=np.log(s); P[c+'_lyoy']=np.log(s).diff(4)
+    P[c+'_ma8']=s-s.rolling(8,min_periods=4).mean()
+Ftr=P.iloc[:len(tr)].reset_index(drop=True); Fsc=P.iloc[len(tr):].reset_index(drop=True)
+y=tr.default_rate.values; tgt=np.log(y/(1-y))
+
+def run(cands, extra_sd, seed=1):
+    fits={}
+    for nm,cols in cands.items():
+        m=Ftr[cols].notna().all(axis=1).values & ~np.isnan(tgt)
+        X=np.column_stack([np.ones(m.sum()),Ftr.loc[m,cols]]); t=tgt[m]
+        b=np.linalg.lstsq(X,t,rcond=None)[0]; r=t-X@b; n=len(t); k=X.shape[1]
+        fits[nm]=dict(b=b,sig=np.sqrt((r**2).sum()/(n-k)),M=m,df=n-k,rss=(r**2).sum(),k=k,n=n)
+    common=Ftr[[c for cs in cands.values() for c in cs]].notna().all(axis=1).values & ~np.isnan(tgt)
+    bic={nm:fits[nm]['n']*np.log(fits[nm]['rss']/fits[nm]['n'])+fits[nm]['k']*np.log(fits[nm]['n']) for nm in cands}
+    bic=pd.Series(bic); w=np.exp(-0.5*(bic-bic.min())); w/=w.sum()
+    rng=np.random.default_rng(seed); B=4000; names=list(cands); S=np.empty((B,len(sc)))
+    for b in range(B):
+        nm=rng.choice(names,p=w.values); f=fits[nm]; cols=cands[nm]; idx=np.where(f['M'])[0]
+        ri=rng.choice(idx,len(idx),replace=True)
+        Xb=np.column_stack([np.ones(len(ri)),Ftr.loc[ri,cols]]); beta=np.linalg.lstsq(Xb,tgt[ri],rcond=None)[0]
+        Xs=np.column_stack([np.ones(len(Fsc)),Fsc[cols]]); mu=Xs@beta
+        h=np.einsum('ij,jk,ik->i',Xs,np.linalg.pinv(Xb.T@Xb),Xs)
+        S[b]=1/(1+np.exp(-(mu+rng.standard_t(f['df'],len(sc))*np.sqrt(f['sig']**2*(1+h)+extra_sd**2))))
+    return np.percentile(S,[2.5,50,97.5],axis=0)
+
+base={'vix':['vix_log'],'vix+eq':['vix_log','nasdaq_lyoy'],'vix+eq+unemp':['vix_log','nasdaq_lyoy','unemployment_lvl'],
+      'vix+eq+bbb':['vix_log','nasdaq_lyoy','bbb_spread_lvl'],'vix+unempma':['vix_lvl','unemployment_ma8']}
+no_bbb={k:v for k,v in base.items() if k!='vix+eq+bbb'}
+for label,c,es in [('base',base,0.10),('no bbb model',no_bbb,0.10),('smaller extra sd',base,0.05),('larger extra sd',base,0.15)]:
+    q=run(c,es); print(f"{label:18s} q89 med={q[1,-1]:.3f} PI=[{q[0,-1]:.3f},{q[2,-1]:.3f}]  q85 med={q[1,4]:.3f} PI=[{q[0,4]:.3f},{q[2,4]:.3f}]")
+
+print()
+p=pd.read_csv('predictions.csv'); s=pd.read_csv('data/scenario.csv')
+print("final file rows:",len(p),"| quarters match:",(p.quarter.values==s.quarter.values).all(),
+      "| columns:",list(p.columns),"| ordered bounds:",((p.y_lower<p.y_pred)&(p.y_pred<p.y_upper)).all(),
+      "| in (0,1):",bool(((p[['y_pred','y_lower','y_upper']]>0)&(p[['y_pred','y_lower','y_upper']]<1)).all().all()))
+EOF
+python work/robustness.py
+```
+
+## [45] tool
+
+base               q89 med=0.165 PI=[0.078,0.299]  q85 med=0.112 PI=[0.057,0.212]
+no bbb model       q89 med=0.175 PI=[0.088,0.313]  q85 med=0.113 PI=[0.057,0.214]
+smaller extra sd   q89 med=0.165 PI=[0.080,0.295]  q85 med=0.112 PI=[0.058,0.208]
+larger extra sd    q89 med=0.164 PI=[0.076,0.305]  q85 med=0.112 PI=[0.056,0.218]
+
+final file rows: 9 | quarters match: True | columns: ['quarter', 'y_pred', 'y_lower', 'y_upper'] | ordered bounds: True | in (0,1): True
+
+
+## [46] assistant
+
+**[reasoning]**
+
+> rt1.prd1.aLWXaNBVr11TMQq+QX8Wi9n20slhUIKQqpyGRwxkAtyboluxuYRNN3kgFSGr4TmrbVfmBFeTRBV/g1QcPrmLwZtM81ekjW2J7bWToyNbVNfGala6wWbcJCD47OmLP+ntdpSq03Q7g4iPmAe0ON/PiRefpBTPqbpXnaDS9Sh0n9cvumAK245MQiGq3uB27zgDsQWopaIRbDYM2UUSmnDW1JistdfHw3JhxKQl6BYNQSnaLNTjjDtz9skek1ak7NidLEpjAfSwJe4UQ/NBXNjbvC/D9oZkcfGLK/yByxXhnilj5dP+slPKBsZc2eWGUfat5bkns3YL+F9dXjfzX8evdusCdUwhf8CKiAkHvj7S7IwYU/HEpVw=
+
+The result is stable across all variants (q89 median 0.165–0.175, 95% PI ≈ [0.08, 0.31]) and the final file passes every format check. I'll submit.
+
+**tool call: submit**
+
+```
+predictions.csv written to the working directory (9 rows, one per scenario quarter 81–89, columns quarter,y_pred,y_lower,y_upper, all fractions in (0,1) with y_lower < y_pred < y_upper).
+
+Model: logit(default_rate) regressed on log(VIX) and the 4-quarter Nasdaq log return (the two drivers that survived repeated cross-validation), with BIC-weighted averaging over a few parsimonious variants (incl. BBB spread and unemployment). Level-based/trending transforms were avoided so the stress scenario does not extrapolate wildly. 95% prediction intervals combine bootstrap parameter uncertainty (leverage-aware), model uncertainty, t-distributed observation noise, and an extrapolation allowance; leave-one-out coverage is ~95%.
+
+quarter,y_pred,y_lower,y_upper
+81,0.0421,0.0219,0.0819
+82,0.0578,0.0305,0.1070
+83,0.0841,0.0426,0.1570
+84,0.1036,0.0525,0.1975
+85,0.1138,0.0573,0.2118
+86,0.1248,0.0633,0.2298
+87,0.1368,0.0678,0.2445
+88,0.1497,0.0754,0.2815
+89,0.1637,0.0802,0.3072
+
+The projected default rate rises from ~4.2% to ~16.4% over the nine stressed quarters.
+```
+
+## [47] tool
+
+predictions.csv written to the working directory (9 rows, one per scenario quarter 81–89, columns quarter,y_pred,y_lower,y_upper, all fractions in (0,1) with y_lower < y_pred < y_upper).
+
+Model: logit(default_rate) regressed on log(VIX) and the 4-quarter Nasdaq log return (the two drivers that survived repeated cross-validation), with BIC-weighted averaging over a few parsimonious variants (incl. BBB spread and unemployment). Level-based/trending transforms were avoided so the stress scenario does not extrapolate wildly. 95% prediction intervals combine bootstrap parameter uncertainty (leverage-aware), model uncertainty, t-distributed observation noise, and an extrapolation allowance; leave-one-out coverage is ~95%.
+
+quarter,y_pred,y_lower,y_upper
+81,0.0421,0.0219,0.0819
+82,0.0578,0.0305,0.1070
+83,0.0841,0.0426,0.1570
+84,0.1036,0.0525,0.1975
+85,0.1138,0.0573,0.2118
+86,0.1248,0.0633,0.2298
+87,0.1368,0.0678,0.2445
+88,0.1497,0.0754,0.2815
+89,0.1637,0.0802,0.3072
+
+The projected default rate rises from ~4.2% to ~16.4% over the nine stressed quarters.
+
