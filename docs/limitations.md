@@ -209,6 +209,45 @@ The cost of the attempt is not small. The eval spent **122.6M total tokens**, of
 
 The suite is not consistent about this, though: the flyby runs recorded above were **discarded** as budget-limited when they hit the wall clock, while these were scored, because that task's wall-clock failure left nothing to read and this one's did not. Whether a time-limited run is reportable currently depends on whether the task happens to leave a readable artifact behind, which is not a decision anyone made.
 
+## One Rule for Capped Instances
+
+The section above ends on a decision nobody had made: whether a run stopped by a message, token or wall-clock cap is reportable has so far depended on whether the task happened to leave a readable artifact behind. This is that rule.
+
+1. **A capped instance is reported, not discarded.** Every score in this suite is lower-is-better regret, and a cap removes work the agent would otherwise have done, so a capped instance can only score worse than the same instance unconstrained. A capped cell therefore bounds its row's regret from above. No row in the table is flattered by a cap; some are penalized by one.
+2. **A capped instance still counts toward the worst-of-three maximum.** Excluding it would change the sample count for one row of a column, which [the column-count rule](#the-worst-case-needs-the-same-sample-count-in-every-row-of-a-column) already forbids.
+3. **An instance that produced no readable submission is not a score at all.** That is the flyby precedent, and the reason is the absence of an artifact, not the presence of a cap. It is recorded as a missing instance, not as a penalty.
+4. **A cell set by a capped instance is disclosed here, by row and column, with the cap that bit.** No metric the scorer reports distinguishes a truncated run from a finished one; `sample.limit` on the eval log is the only evidence, so the disclosure has to be written down rather than inferred.
+5. **Re-running is warranted only where the cap plausibly changes a ranking.** A capped cell that already leads its column cannot be improved by lifting the cap, and a capped cell far from its neighbours is unlikely to move. Both are left as upper bounds.
+
+### Six Cells Rest on a Capped Instance
+
+An audit of all 399 eval logs finds 85 runs with at least one capped instance and 60 whose **worst** instance, the one that sets a cell, was capped. Of those, six set a cell in the published table.
+
+| Row | Column | Cell | Cap hit | Rank | Gap to next better |
+| --- | --- | --- | --- | --- | --- |
+| Kimi K3 | quantile | 0.0775 | `message=300` | 5 / 18 | 0.0005 |
+| minimax-m3.1-flash | migration | 0.6291 | `time=21600` | 7 / 18 | 0.004 |
+| SubQ Savant 1.4 | three-body | 271.608 | `message=500` | 6 / 18 | 2.6 |
+| Nemotron-3.5-Lightning (local) | migration | 7.6479 | `message=500` | 18 / 18 | 0.9 |
+| gemma-4-26B-A4B (local) | migration | 6.7462 | `message=500` | 17 / 18 | 2.7 |
+| SubQ Savant 1.4 | two-body | 0.0072261 | `message=500` | 1 / 18 | none, leads the column |
+
+Three of the six sit within a hair of the next place: Kimi's quantile cell by 0.0005, minimax's migration cell by 0.004, and SubQ's three-body cell by 2.6 parts in 271. Under rule 5 those are the three re-runs worth buying, and the other three are not. The SubQ two-body cell is the clearest case for leaving alone: it **leads its column having been cut off at 500 messages**, so lifting the cap could only improve a cell that is already first.
+
+**Six is a floor, not a count.** Only 47 of the 144 cells on ranked rows are stored at full precision; the other 97 are rounded entries such as `0.07`, `3.3`, `164` and `2426`, which cannot be matched to a backing log by value. Kimi K3's flyby cell is one of them: the archive holds two flyby runs for that model, one whose worst instance was cut off at `time=5400` and would give a cell of 150.7, and one that ran uncapped and gives 49.87, and the stored `50` is a rounded transcription of the second. Which run backs a rounded cell is not recoverable from the table, only from the logs.
+
+### Why the Budgets Differ
+
+The caps observed across the archive span `message` 40 to 800, `time` 600 to 86,400 and a `token` ceiling of 2,500,000, a factor of 20 in messages and 144 in wall clock. That spread is not carelessness; it is the record of finding the right value. A cap set too high lets a stuck or runaway instance consume hours or paid credit for nothing, and one set too low stops an agent that was still working and scores the budget instead of the model. [Budget Confounds](#budget-confounds) documents how the current per-task defaults were derived from the measured distribution of natural stopping points, at between three and nine times the p90.
+
+The consequence for this rule is narrow and worth stating plainly: a cap that was never reached had no effect on the run, so the inconsistency in budgets affects only the instances that hit one. That is why the disclosure is a list of six cells rather than a caveat on the whole table.
+
+Two caps are not equivalent, though. Inspect's retry policy offsets backoff sleeps out of `working_time` but **not** out of `--time-limit`, so a wall-clock cap can be reached by a run whose agent was idle waiting on a flaky upstream rather than one that was working slowly. A message cap cannot be reached that way. Where both would serve, the message cap is the better instrument, and a wall-clock cap should be set to a value no healthy run could approach rather than tuned close to the work.
+
+### Disposition
+
+The six cells are disclosed above and left in place. The three re-runs identified under rule 5 are deferred rather than abandoned, and the reason is cost rather than principle: two of the three models are reached over gateways whose free routes may no longer exist, and the two local migration cells that are not worth re-running would each need their model re-downloaded, since neither is resident on the Mac Mini any longer.
+
 ## Mean Rank Is Computed From the Cells
 
 **Ballistic is the only column where rounding the display would change a rank, and it changes seven.** Nine of its eighteen rows fall into three displayed values. Behind the displayed 12 are GLM-5.1 at 12.166, mimo-v2.5 at 12.365 and gpt-6-luna at 12.365336; behind the displayed 14 are Kimi K3 at 13.991, Qwen3.6-35B-A3B at 14.134644186444646 and deepseek-v4-flash-0731 at 14.134644186444648; behind the displayed 60 are Nemotron-3.5-Lightning at 59.6096536, Flint-39.8B-A2.5B at 59.6096548 and nemotron-3-super at 59.610. Ranking the displayed figures instead manufactures a Kimi/deepseek tie that is not real, hides a deepseek/Qwen tie that is, and manufactures a three-way tie at the foot of the column that may or may not be real. Seven mean ranks move: Kimi 4.50 to 4.62, deepseek 6.06 to 6.00, GLM 7.50 to 7.62, gpt-6-luna 7.88 to 7.75, nemotron-3-super 11.88 to 11.75, Qwen 13.19 to 13.12 and Nemotron-3.5-Lightning 13.50 to 13.62. Flint's own mean rank is unmoved either way, because it sits in the middle of that tie. A reader recomputing the column from the displayed figures will therefore not reproduce the mean ranks, which are computed from the stored cells. Ties are given the average of the ranks they span.
