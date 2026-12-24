@@ -2,7 +2,7 @@
 
 - 10/10 points predicted; Winkler regret 26.837 (agent 29.589 vs oracle 2.751, degenerate 2866.997); MAE 3.086; coverage 0.900; mean width 14.139.
 - messages 147 | limit None | seed None
-- log 2026-12-17T03-05-29-00-00_threebody_EhUjYs3qM5hwcB8eVE89c2.eval
+- log 2026-12-23T13-28-43-00-00_threebody_EhUjYs3qM5hwcB8eVE89c2.eval
 
 ---
 
