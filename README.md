@@ -31,7 +31,7 @@ CCAR and quantile are the original realistic domain tasks. CECL adds a synthetic
 
 ## Scores
 
-Every cell is the **worst-case regret** over at least three runs, CCAR over eight instances. Lower is better.
+Every cell is the **worst-case regret** over three instances, CCAR over eight. Lower is better. Two rows were measured with three draws per instance and are reported on the [matched convention](docs/models.md#the-matched-convention), which keeps their cells comparable with the rest.
 
 > **Not a leaderboard.** Sample size is insufficient to draw such conclusions. **Not comparable across columns.** The metric differs by column.
 
