@@ -82,7 +82,7 @@ The table illustrates that the framework discriminates across a diverse set of a
 
 - **No column is saturated.** The shading shows a consistent gradient in every column, with near-frontier models ahead of local ones on most tasks.
 - **No column has a floor.** In all eight, at least one ranked row scores worse than the degenerate constant, so the trivial answer is nowhere a safe one.
-- **The columns are not redundant.** The participation ratio across the physics and statistics axes is 3.14, where eight columns measuring one underlying thing would collapse towards 1, and eleven of the eighteen ranked rows move two or more places between those axes ([detail](docs/limitations.md#the-overall-rank-depends-on-the-task-mix)).
+- **The columns are not redundant.** The participation ratio across the physics and statistics axes is 2.96, where eight columns measuring one underlying thing would collapse towards 1, and twelve of the nineteen ranked rows move two or more places between those axes ([detail](docs/limitations.md#the-overall-rank-depends-on-the-task-mix)).
 
 Per-row provenance, measurement conventions, and the caveats behind individual cells are in [docs/models.md](docs/models.md). Per-task scoring definitions are in the task docs linked under [Tasks](#tasks). Local models ran on one 48 GB Mac Mini ([detail](docs/local-models.md)). Everything known to be wrong or unresolved is in [docs/limitations.md](docs/limitations.md).
 

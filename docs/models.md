@@ -2,15 +2,15 @@
 
 Everything about *how a row was measured* rather than *what a task asks*. The README's table carries the numbers; this file carries the conditions they were produced under, the places where one row's convention differs from another's, and the individual cells that need a caveat.
 
-Task-level scoring definitions live with the tasks: [CECL](tasks/cecl.md), [migration](tasks/migration.md), [quantile](tasks/quantile.md), [orbital](tasks/orbital.md). The four local rows are in [local-models.md](local-models.md). Known defects and unresolved questions are in [limitations.md](limitations.md).
+Task-level scoring definitions live with the tasks: [CECL](tasks/cecl.md), [migration](tasks/migration.md), [quantile](tasks/quantile.md), [orbital](tasks/orbital.md). The six local rows are in [local-models.md](local-models.md). Known defects and unresolved questions are in [limitations.md](limitations.md).
 
 ## Conventions That Apply To Every Row
 
-Each cell is the **worst-case (maximum) regret** over at least three runs, CCAR over eight instances. Lower is better everywhere.
+Each cell is the **worst-case (maximum) regret** over three instances, CCAR over eight. Lower is better everywhere.
 
 A cell is reported only if none of its runs failed for reasons outside the agent's control. One column of the gemma row is a recorded exception to that rule, documented in [local-models.md](local-models.md).
 
-**Eighteen of the 112 model cells have no `.eval` log behind them.** `logs/` holds no successful log at all for these model and task pairs:
+**Eighteen of the 144 model cells have no `.eval` log behind them.** `logs/` holds no successful log at all for these model and task pairs:
 
 | Row | Cells with no log |
 | --- | --- |
@@ -64,7 +64,7 @@ On the archived instances alone the spread reads, as median (worst), CCAR 0.090 
 
 Measured on the archived convention, one draw per instance over the same instances every other row uses, so its cells are plain maxima and need no matched-convention adjustment. One pass, eight columns, 29 samples, every sample completing at `status=success` and none errored, 3h31m of wall clock for 38.4M tokens. Four samples hit the task message limit of 500 (CECL instances 0 and 2, CCAR instance 1, migration instance 1) and **none of them sets its column's cell**, so no number in this row rests on a truncated run.
 
-**The flyby cell is the row's only genuinely good result, and it is good in a different way from Opus.** 45 against Opus's 24 makes it one of three rows inside the degenerate answer's 138 in the column where fifteen of eighteen are worse than a constant, and its three instances read 30.4, 15.7 and 44.8 where Opus's three draws of one instance read 0.52, 70 and 0.44. Opus usually solves the flyby and occasionally fails it outright; this row never does either. The mechanism is visible in the diagnostics: coverage 1.0, 0.9996 and 1.0 against mean widths of 32, 20 and 49 and point errors of 6.8, 4.7 and 4.7, so it buys coverage with width rather than accuracy, which is what keeps it mid-column rather than near the oracle's 0.31.
+**The flyby cell is the row's only genuinely good result, and it is good in a different way from Opus.** 45 against Opus's 24 makes it one of three rows inside the degenerate answer's 138 in the column where sixteen of nineteen are worse than a constant, and its three instances read 30.4, 15.7 and 44.8 where Opus's three draws of one instance read 0.52, 70 and 0.44. Opus usually solves the flyby and occasionally fails it outright; this row never does either. The mechanism is visible in the diagnostics: coverage 1.0, 0.9996 and 1.0 against mean widths of 32, 20 and 49 and point errors of 6.8, 4.7 and 4.7, so it buys coverage with width rather than accuracy, which is what keeps it mid-column rather than near the oracle's 0.31.
 
 **Its migration cell is worse than the degenerate answer, and not because it ran out of room.** 1.094 is set by instance 0, which submitted after 23 messages with no limit hit, while instance 1 ran into the 500-message limit and scored 0.309 and instance 2 scored 0.202 in 56 messages. The worst cell in the column's weakest group is the instance the agent tried least on, which is a different failure from the truncation that bounds minimax's 0.629 from above.
 
@@ -90,7 +90,7 @@ Replaces deepseek-v4-flash-free, a different and now-superseded model version wh
 
 `subq-savant-1.4-free` on the OpenCode Go gateway, resolving to `canonical_id` `subquadratic/subq-savant-1.4`, released 2026-12-06 and carrying a catalogue `status` of **beta**. Every run in this row was metered at zero, so the row cost nothing and bought no leverage over the provider's stability. The `canonical_id` was re-read and asserted before every task in the row, because a `-free` pointer on this gateway has moved mid-row before ([detail](limitations.md#serving-provenance-is-not-controlled)).
 
-**This row is the only one measured over a different transport.** The gateway advertises chat completions and rejects any request whose history contains an assistant `tool_call`, with `[validation_error] input/2/output: must be string; must be array; must match a schema in anyOf`. Five message shapes were tried and all five failed, so the row was measured through the Responses API instead, with `-M responses_api=true` recorded in each log's `model_args`. The agent loop is otherwise identical to every other row's. Encrypted reasoning replayed across 73 turns on the quantile run without a single rejection, so the transport works; it is nonetheless a difference from the other seventeen rows and it is a confound, not a footnote. The catalogue also reports `temperature: false`, and the server accepts a `temperature` field and ignores it, which is the worse of the two failure modes.
+**This row is the only one measured over a different transport.** The gateway advertises chat completions and rejects any request whose history contains an assistant `tool_call`, with `[validation_error] input/2/output: must be string; must be array; must match a schema in anyOf`. Five message shapes were tried and all five failed, so the row was measured through the Responses API instead, with `-M responses_api=true` recorded in each log's `model_args`. The agent loop is otherwise identical to every other row's. Encrypted reasoning replayed across 73 turns on the quantile run without a single rejection, so the transport works; it is nonetheless a difference from the other eighteen rows and it is a confound, not a footnote. The catalogue also reports `temperature: false`, and the server accepts a `temperature` field and ignores it, which is the worse of the two failure modes.
 
 **The ballistic cell is a sign error, not a modelling failure.** 251.7 is set by instance 1, which submitted the absolute value of a quantity the task defines as negative: the generator's docstring reads "the **vertical impact coordinate in meters** of a projectile", which is bullet drop. Three diagnostics agree. Coverage is exactly 0.0000, `mae` is 8.146 against 0.355 and 0.558 on the sibling instances, almost exactly twice the typical magnitude and the signature of a reflection, and `mean_width` is 5.62, in line with the siblings, so the intervals are the right size on the wrong side of zero. The submission text records that the model fitted `log(-y)` and reports a 98.1% hold-out coverage, which it computed in `log(-y)` space and never mapped back. Without the blunder the column's cell would be instance 2's 3.406, which would place second. The cell is published as measured.
 
@@ -100,7 +100,7 @@ Replaces deepseek-v4-flash-free, a different and now-superseded model version wh
 
 ## Qwen3.6-35B-A3B, gemma-4-26B-A4B, Nemotron-3.5-Lightning and Flint
 
-The four local rows, served from one 48 GB Mac Mini rather than a hosted provider. Their weights, serving configuration, decoder settings and per-cell caveats are in [local-models.md](local-models.md).
+The six local rows, served from one 48 GB Mac Mini rather than a hosted provider. Their weights, serving configuration, decoder settings and per-cell caveats are in [local-models.md](local-models.md).
 
 Nemotron-3.5-Lightning is `mlx-community/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-4bit`, 30B total and 3B active, pinned at revision `55ac8c89`. It is the only row in the table measured at its own `generation_config.json` and nothing else, temperature 1.0 and top_p 0.95 with no `top_k`, `min_p` or presence penalty, which is the local equivalent of running a hosted row at its provider's default. All eight of its columns come from logs with no sample error, which is not true of any other local row.
 

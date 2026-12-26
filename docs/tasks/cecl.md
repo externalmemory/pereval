@@ -130,7 +130,7 @@ Those coverage figures are ranges over every clean draw in `logs/`, not the cove
 
 No model is worse than the degenerate answer here. Only the naive baseline is, which makes this the one column where the naive method is clearly the floor and nothing falls through it.
 
-The four local rows land in three different places. Flint's 0.000567 and gemma's 0.000571 are within 0.8% of each other and of gpt-6-luna's 0.00057, which is stored to two significant figures, so those three cannot be ordered from the archive at all. Qwen sits alone at 0.001945. Nemotron-3.5-Lightning is lower down at 0.00905, inside a 14% window that also holds ling and Claude Haiku 4.5, so those three are not ordered by this column either ([detail](../local-models.md)).
+The six local rows land in four different places, and the spread between them is the widest of any column. Qwen3.8-27B is second overall at 0.00000427, behind Claude Opus 5.5 and ahead of every hosted row but it. Muse-Glimmer-30B at 0.000567, Flint at 0.000567 and gemma at 0.000571 sit inside a 1% window that also holds nemotron-3-super's 0.00056 and gpt-6-luna's 0.00057, the last stored to two significant figures, so none of those five can be ordered from the archive at all. Qwen3.6-35B-A3B sits alone at 0.001945. Nemotron-3.5-Lightning is lower down at 0.00905, inside a 14% window that also holds ling and Claude Haiku 4.5, so those three are not ordered by this column either ([detail](../local-models.md)).
 
 ## Solutions
 
