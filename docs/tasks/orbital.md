@@ -51,6 +51,7 @@ Worst-case regret over three instances per task, ordered by the two-body column.
 | *Oracle (true model)* | *0.005* | *0.039* | *0.31* |
 | SubQ Savant 1.4 | **0.00723** | 272 | 407 |
 | Muse-Glimmer-30B (local) | 0.0234 | 278 | 737 |
+| Qwen3.8-27B (local) | 0.0379 | 267 | 343 |
 | Claude Opus 5.5 | 0.065 | **0.0393** | **24** |
 | minimax-m3.1-flash | 0.069 | 164 | 361 |
 | GLM-5.1 | 0.092 | 436 | 899 |

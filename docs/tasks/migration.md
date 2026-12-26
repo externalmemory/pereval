@@ -131,6 +131,7 @@ Worst-case regret over three instances, where 1.0 is the degenerate answer, besi
 | Kimi K3 | 0.301 | 0 / 16 |
 | GLM-5.1 | 0.523 | 0 / 16 |
 | mimo-v2.5 | 0.556 | 1 / 16 |
+| Qwen3.8-27B (local) | 0.569 | 0 / 16 |
 | deepseek-v4-flash-0731 | 0.625 | 10 / 16 |
 | minimax-m3.1-flash | 0.629 | 1 / 16 |
 | *Naive baseline* | *0.765* | *0 / 16* |

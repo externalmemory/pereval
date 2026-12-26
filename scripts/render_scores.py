@@ -64,6 +64,11 @@ NAN = float("nan")
 # run's maximum, so they are stored as published: Opus and minimax on ballistic.
 # mimo's ballistic cell survives only in runs/ at three decimals, so its order
 # against gpt-6-luna is below the precision of the record; see docs/models.md.
+#
+# gpt-6-luna's CCAR cell survives only at three decimals as 0.117, and
+# Qwen3.8-27B's measured 0.1172832516117095 falls inside the interval that
+# rounds to it, so the order between those two on CCAR is likewise below the
+# precision of the record.
 ROWS = [
  ("Oracle (true model)",      None, [0.031, 0.0, 0.0, NAN, 0.005, 0.039, 0.31, NAN],
    ["0.031","0","0","none","0.005","0.039","0.31","none"]),
@@ -71,6 +76,10 @@ ROWS = [
    ["0.077","0.0000028","0.118","4.9","0.065","0.0393","24","0.083"]),
  ("minimax-m3.1-flash",       True, [0.080, 6.5e-06, 0.629, 4.3, 0.069, 164, 361, 0.070],
    ["0.080","0.0000065","0.629","4.3","0.069","164","361","0.070"]),
+ ("Qwen3.8-27B (local)",      True,
+   [0.1172832516117095, 4.270160081947457e-06, 0.5686550181659754, 9.008490684043352,
+    0.03785077800000036, 266.72501446425883, 343.3818985215712, 0.083499183581858427],
+   ["0.117","0.0000043","0.569","9.0","0.0379","267","343","0.0835"]),
  ("Kimi K3",                  True, [0.12, 1.5e-05, 0.301, 13.991244649838583, 0.094, 3.3, 50, 0.077],
    ["0.12","0.000015","0.301","14","0.094","3.3","50","0.077"]),
  ("deepseek-v4-flash-0731",   True, [0.30, 1.4e-05, 0.625, 14.134644186444648, 0.30, 269, 522, 0.067],
@@ -196,7 +205,7 @@ def render(mode, path):
     ax.text(0, -0.78,
             "Shading is rank within each column, best to worst; the columns are not comparable "
             "with each other. Bold is the best cell in a column.\nEvery cell is worst-case regret "
-            "over at least three runs. Lower is better.",
+            "over three instances, CCAR over eight. Lower is better.",
             ha="left", va="center", fontsize=6.4, color=t["muted"], linespacing=1.5)
     fig.savefig(path, facecolor=t["surface"], bbox_inches="tight", pad_inches=0.16)
     plt.close(fig)
@@ -282,6 +291,7 @@ MIGRATION_CHECKS = {
     "gpt-6-luna":              "0 / 16",
     "nemotron-3-ultra":       "10 / 16",
     "Qwen3.6-35B-A3B (local)": "2 / 16",
+    "Qwen3.8-27B (local)": "0 / 16",
     "nemotron-3-super":       "10 / 16",
     "ling-3.0-flash":          "1 / 16",
     "Claude Haiku 4.5":        "5 / 16",

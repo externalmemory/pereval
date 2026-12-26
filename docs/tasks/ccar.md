@@ -76,6 +76,7 @@ Worst-case regret over eight instances. Lower is better.
 | Claude Opus 5.5 | 0.077 |
 | minimax-m3.1-flash | 0.080 |
 | gpt-6-luna | 0.117 |
+| Qwen3.8-27B (local) | 0.117 |
 | Kimi K3 | 0.12 |
 | ling-3.0-flash | 0.193 |
 | nemotron-3-ultra | 0.27 |

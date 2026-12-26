@@ -64,6 +64,7 @@ Worst-case regret over three instances. Lower is better.
 | Nemotron-3.5-Lightning (local) | 0.077 |
 | Kimi K3 | 0.077 |
 | Claude Opus 5.5 | 0.083 |
+| Qwen3.8-27B (local) | 0.0835 |
 | nemotron-3-ultra | 0.099 |
 | Claude Haiku 4.5 | 0.10 |
 | Muse-Glimmer-30B (local) | 0.111 |

@@ -102,6 +102,7 @@ Worst-case regret over three instances. Lower is better.
 | --- | --- |
 | *Oracle (true model)* | *0* |
 | Claude Opus 5.5 | **0.0000028** |
+| Qwen3.8-27B (local) | 0.0000043 |
 | SubQ Savant 1.4 | 0.0000045 |
 | minimax-m3.1-flash | 0.0000065 |
 | deepseek-v4-flash-0731 | 0.000014 |
