@@ -192,7 +192,7 @@ def render(mode, path):
                     fontsize=6.9, color=t["muted"] if is_ref else t["ink"],
                     style="italic" if is_ref else "normal",
                     fontweight="bold" if best else "normal")
-        rtxt = "floor" if i == 0 else ("not ranked" if is_ref else f"{MEAN_RANK[i]:.2f}")
+        rtxt = "reference" if i == 0 else ("not ranked" if is_ref else f"{MEAN_RANK[i]:.2f}")
         ax.add_patch(Rectangle((LBL + ncol * CW + 0.012, y(i) - RH / 2 + 0.012),
                                RANKW - 0.024, RH - 0.024, facecolor=t["rankbg"],
                                edgecolor=t["grid"], linewidth=0.9))
@@ -317,9 +317,18 @@ block below and in docs/scores.csv." src="docs/images/scores-light.png">
 
 
 def mean_rank_text(i):
+    # Row 0 reads "reference", not "floor". It is a scipy reference SOLVER, not a
+    # bound: the 'kepler' fit for the orbital columns, the analogous reference
+    # elsewhere. A better-calibrated answer in the same model family can go under
+    # it, and one has. Muse Glimmer 1.5 scored 0.034514 on three-body against
+    # that row's 0.039, with all three instances recovering the true periods and
+    # eccentricities to four significant figures, because it propagated
+    # parameter uncertainty through the Jacobian where baselines.py:155 uses a
+    # plain training residual SD. Regret against the scorer's own Monte Carlo
+    # oracle stayed positive throughout, so nothing beat the oracle itself.
     if ROWS[i][1] is not None:
         return f"{MEAN_RANK[i]:.2f}"
-    return "floor" if i == 0 else "not ranked"
+    return "reference" if i == 0 else "not ranked"
 
 
 def markdown_table():

@@ -50,7 +50,7 @@ Shading is rank within that column, green best through red worst; the *Oracle (t
 
 | Model | CCAR | CECL | Migration | Ballistic | Two-body | Three-body | Flyby | Quantile | Mean rank |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| *Oracle (true model)* | *0.031* | *0* | *0* | *none* | *0.005* | *0.039* | *0.31* | *none* | *floor* |
+| *Oracle (true model)* | *0.031* | *0* | *0* | *none* | *0.005* | *0.039* | *0.31* | *none* | *reference* |
 | Claude Opus 5.5 | 0.077 | **0.0000028** | **0.118** | 4.9 | 0.065 | **0.0393** | **24** | 0.083 | **2.38** |
 | minimax-m3.1-flash | 0.080 | 0.0000065 | 0.629 | **4.3** | 0.069 | 164 | 361 | 0.070 | 4.12 |
 | Qwen3.8-27B (local) | 0.117 | 0.0000043 | 0.569 | 9.0 | 0.0379 | 267 | 343 | 0.0835 | 4.62 |

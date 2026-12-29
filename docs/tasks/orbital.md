@@ -28,6 +28,8 @@ Only ratios are identifiable from angles alone. For alpha, the period, eccentric
 
 Each task ships two reference solvers that bracket it: a naive baseline that ignores the physics (`harmonic` for the orbits, `poly` for the flyby) and a competent reference that fits the true orbits by least squares (`kepler`, `od`). The reference solvers use scipy.
 
+**The *Oracle (true model)* row is the competent reference, not the scorer's oracle.** Its orbital cells come from `kepler` and `od`, which is why `-T baseline=true` no longer resolves to anything: it used to alias `harmonic`, the naive solver, so the one invocation that reads like a way to reproduce that row returned the wrong one. On three-body the difference is one to four orders of magnitude, with measured `harmonic` regrets from 0.78 to 127.96 against `kepler`'s 0.0277 on instance 0. Passing it now raises rather than running. Six baseline logs dated 2026-07-14 recorded `baseline=True` and are `harmonic` runs.
+
 **Flyby instances are selected on the reference succeeding.** A few percent of the fastest, deepest flybys defeat the `od` reference's global fit, so `generate_hyperbolic` advances the seed offset until the reference reaches the noise floor. That is selection on an outcome. Measured over 60 unfiltered draws:
 
 | median | p75 | p90 | max | accepted below 0.5 |
@@ -74,7 +76,10 @@ Worst-case regret over three instances per task, ordered by the two-body column.
 
 **Two-body is solved, and that is its job.** Most of the cast lands within a small multiple of the oracle, so what the column separates is the models that recover a periodic signal at all from those that do not, and the failures are total rather than marginal.
 
-**Three-body has a ceiling rather than headroom.** Claude Opus 5.5 sits on the oracle, so there is nothing left to win, and the next row is two orders of magnitude behind it. Most of the field is still worse than the naive harmonic fit, which is the shape of a task that needs a leap rather than more effort.
+**Three-body looked like a ceiling and was not one.** Claude Opus 5.5's 0.0393 sat so close to the *Oracle (true model)* row's 0.039 that this column read as finished, and the next ranked row is two orders of magnitude behind it. Muse Glimmer 1.5 then scored **0.034514** on the same three instances, under both, in a run that is deliberately not in the table because its row is incomplete (`logs/2026-12-28T18-09-56-00-00_threebody_5VYMpYqnTYLd2d53MtqbQe.eval`). Most of the field is still worse than the naive harmonic fit, whose worst over these instances is 25.39, so the leap the column asks for is real. What was missing was a reason to read the top of it as open.
+
+**Nothing has beaten the oracle, and the row that was beaten is not the oracle.** That row is the `kepler` reference solver, a scipy least-squares fit of the true orbital family, not the Monte Carlo anchor that regret is measured against. Regret against the anchor stayed positive on every instance of that run, at 0.0148, 0.0035 and 0.0345, so the best cell in the column is 1.03% above the oracle rather than below it. The reference is beatable because `baselines.py:155` builds its interval from an uncorrected training residual SD, `sqrt(mean(resid**2))`, with no parameter uncertainty in it. The run that went under it used a degrees-of-freedom-corrected pooled sigma, a separate noise sigma for the target angle, and parameter covariance propagated through the Jacobian, which is a better-specified prediction interval rather than a scoring artefact. All three of its instances recovered the true periods and eccentricities of both bodies to four significant figures.
+
 
 **The flyby is the column where leading it is not solving it.** Sixteen of the nineteen ranked rows are worse than the degenerate constant. The leader's cell averages three draws of 0.52, 70 and 0.44, so it is a model that usually solves the task and occasionally fails it outright, reported under a convention that keeps the failure. gpt-6-luna reaches a comparable cell by the opposite route, buying coverage with interval width rather than accuracy ([detail](../models.md#gpt-6-luna)).
 

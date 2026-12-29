@@ -9,7 +9,7 @@ sandbox is the shared general modeling image (no simulator, no network).
 Run (requires Docker and a model):
     inspect eval pereval/tasks/orbit/task.py@twobody --model openai-api/zen/<id>
     inspect eval pereval/tasks/orbit/task.py@threebody -T n_instances=8
-    inspect eval pereval/tasks/orbit/task.py@twobody -T baseline=true --model mockllm/model
+    inspect eval pereval/tasks/orbit/task.py@twobody -T baseline=kepler --model mockllm/model
 """
 
 from __future__ import annotations
@@ -118,10 +118,26 @@ def _build(generate, instructions, name, target, n_instances, seed, oracle_n, me
     # name fell through that else and started a paid model run, so a typo in
     # -T baseline= billed a run instead of failing.
     method = str(baseline).lower()
-    if method not in ("", "true", "harmonic", "kepler"):
-        raise ValueError("baseline must be empty, 'harmonic' (alias 'true') or "
-                         f"'kepler'; got {baseline!r}")
-    if method in ("true", "harmonic"):
+    # 'true' was an alias for 'harmonic' and is deliberately rejected now. It
+    # named the NAIVE solver, the one docs/tasks/orbital.md calls the baseline
+    # that ignores the physics, while the table's Oracle (true model) row is the
+    # 'kepler' reference that fits the true orbits. On three-body the two differ
+    # by one to four orders of magnitude: measured harmonic regrets run 0.78 to
+    # 127.96 against kepler's 0.0277 on instance 0. Anyone reaching for
+    # -T baseline=true to reproduce that row got the wrong solver, so the name
+    # now fails loudly rather than answering with the naive fit. Six logs from
+    # 2026-07-14 recorded baseline=True and are harmonic runs; eval-retry on
+    # those will now raise, which is the intended outcome.
+    if method == "true":
+        raise ValueError(
+            "baseline='true' is ambiguous and no longer accepted: it used to "
+            "select the naive 'harmonic' solver, not the 'kepler' reference "
+            "that produced the Oracle (true model) row. Pass 'harmonic' or "
+            "'kepler' explicitly.")
+    if method not in ("", "harmonic", "kepler"):
+        raise ValueError("baseline must be empty, 'harmonic' or 'kepler'; "
+                         f"got {baseline!r}")
+    if method == "harmonic":
         solver = harmonic_baseline(target=target)
     elif method == "kepler":
         solver = kepler_baseline(target=target)
