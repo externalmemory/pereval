@@ -241,6 +241,24 @@ def hyperbolic(
     truncates the instance distribution by an amount nobody has quantified against
     agent difficulty. Set it False to draw unfiltered. See generate_hyperbolic.
     """
+    # Validated for the same reason _build is: the dispatch below ends in an agent,
+    # so an unrecognised name falls through that else and starts a paid model run
+    # rather than failing. Flyby is the most expensive column in the suite, which is
+    # what makes this the worst place to have left it out. 'true' is rejected with
+    # its own message rather than folded into the generic one: it was never an alias
+    # here, so -T baseline=true silently ran the agent, while in twobody/threebody
+    # it named the naive solver. Neither reading reproduces the reference row, which
+    # on this task comes from 'od'. Every hyperbolic log in logs/ records '', 'poly'
+    # or 'od', so no recorded run stops resolving.
+    method = str(baseline).lower()
+    if method == "true":
+        raise ValueError(
+            "baseline='true' is not accepted: it was never an alias on this task, "
+            "so it ran the agent, and the Oracle (true model) row for flyby comes "
+            "from 'od'. Pass 'poly' or 'od' explicitly.")
+    if method not in ("", "poly", "polynomial", "od", "reference"):
+        raise ValueError("baseline must be empty, 'poly'/'polynomial' or "
+                         f"'od'/'reference'; got {baseline!r}")
     base = seed if seed is not None else int(np.random.SeedSequence().generate_state(1)[0])
     seeds = np.random.SeedSequence(base).generate_state(n_instances, dtype=np.uint32)
     samples = [
@@ -258,7 +276,6 @@ def hyperbolic(
             seed=int(s), oracle_n=oracle_n,
             max_reference_regret=_hyp.MAX_REFERENCE_REGRET if filter_reference else None)]
     ]
-    method = str(baseline).lower()
     if method in ("poly", "polynomial"):
         solver = _hyp.polynomial_baseline()
     elif method in ("od", "reference"):
